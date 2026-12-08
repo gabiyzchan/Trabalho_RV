@@ -1,0 +1,28 @@
+# Pastas geradas automaticamente pelo Unity (cada pessoa gera a sua)
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/New Unity Project/
+
+# Arquivos de IDE
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.sln
+*.slnx
+*.suo
+*.user
+
+# Builds para o Quest
+*.apk
+*.aab
+
+# Outros
+.DS_Store
+Thumbs.db

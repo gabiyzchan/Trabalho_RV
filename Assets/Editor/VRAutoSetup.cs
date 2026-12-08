@@ -1,0 +1,586 @@
+using System;
+using TMPro;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Events;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// Script de Editor para automatizar a configuração do Meta Quest e montar a cena VR inicial.
+/// Acesse pelo menu superior do Unity: Trabalho RV > 1. Configurar Quest e Cena Inicial.
+/// </summary>
+public static class VRAutoSetup
+{
+    [MenuItem("Trabalho RV/1. Configurar Quest e Cena Inicial")]
+    public static void RunSetup()
+    {
+        ConfigurePlayerSettings();
+        SetupFloor();
+        SetupInteractionManager();
+        SetupFurnitureInfoCanvas();
+
+        EditorUtility.DisplayDialog(
+            "Configuração Concluída!",
+            "As configurações do Meta Quest (IL2CPP, ARM64, Linear, API 32) e a cena inicial (Piso + Painel de Ficha Técnica) foram criadas!\n\n" +
+            "Agora clique em: Trabalho RV > 2. Adicionar XR Origin, Simulador e Cadeira.",
+            "Entendi!"
+        );
+    }
+
+    [MenuItem("Trabalho RV/2. Adicionar XR Origin, Simulador e Cadeira")]
+    public static void SetupRigAndSampleChair()
+    {
+        SpawnPrefabIfMissing(
+            "Assets/Samples/XR Interaction Toolkit/3.7.0/Starter Assets/Prefabs/XR Origin (XR Rig).prefab",
+            "XR Origin (XR Rig)"
+        );
+
+        // Remove a câmera padrão antiga se o XR Origin foi adicionado (evita 2 câmeras na cena)
+        GameObject oldCam = GameObject.Find("Main Camera");
+        if (oldCam != null && oldCam.transform.parent == null)
+        {
+            Undo.DestroyObjectImmediate(oldCam);
+        }
+
+        SpawnPrefabIfMissing(
+            "Assets/Samples/XR Interaction Toolkit/3.7.0/XR Device Simulator/XR Device Simulator.prefab",
+            "XR Device Simulator"
+        );
+
+        SetupSampleChair();
+
+        EditorUtility.DisplayDialog(
+            "Cena VR Pronta!",
+            "XR Origin, XR Device Simulator e a Cadeira de Jantar interativa foram adicionados na cena.\n\n" +
+            "Dica: Se a cadeira parecer gigante ou minúscula, clique em Assets/Models/Cadeira_Jantar.fbx, ajuste 'Scale Factor' na aba Model do Inspector e clique em Apply.\n\n" +
+            "Aperte PLAY no Unity para testar!",
+            "Vamos testar!"
+        );
+    }
+
+    private static void SpawnPrefabIfMissing(string assetPath, string objectName)
+    {
+        if (GameObject.Find(objectName) != null) return;
+
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+        if (prefab == null)
+        {
+            Debug.LogWarning($"[Trabalho RV] Prefab não encontrado em: {assetPath}");
+            return;
+        }
+
+        GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        instance.name = objectName;
+        instance.transform.position = Vector3.zero;
+        Undo.RegisterCreatedObjectUndo(instance, $"Adicionar {objectName}");
+    }
+
+    private static void SetupSampleChair()
+    {
+        if (GameObject.Find("Cadeira_Jantar_Interativa") != null) return;
+
+        GameObject modelAsset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Models/Cadeira_Jantar.fbx");
+        if (modelAsset == null)
+        {
+            Debug.LogWarning("[Trabalho RV] Modelo Assets/Models/Cadeira_Jantar.fbx não encontrado.");
+            return;
+        }
+
+        GameObject root = new GameObject("Cadeira_Jantar_Interativa");
+        root.transform.position = new Vector3(0f, 0f, 2f);
+
+        GameObject visual = (GameObject)PrefabUtility.InstantiatePrefab(modelAsset);
+        visual.transform.SetParent(root.transform, false);
+
+        // Calcula os limites da malha para criar um BoxCollider simples (ideal para Quest)
+        Bounds bounds = CalculateHierarchyBounds(visual);
+        BoxCollider box = root.AddComponent<BoxCollider>();
+        box.center = root.transform.InverseTransformPoint(bounds.center);
+        box.size = bounds.size;
+
+        Rigidbody rb = root.AddComponent<Rigidbody>();
+        rb.useGravity = true;
+        rb.isKinematic = false;
+        rb.linearDamping = 4f;
+        rb.angularDamping = 4f;
+        rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+
+        FurnitureData data = root.AddComponent<FurnitureData>();
+        data.furnitureName = "Cadeira de Jantar";
+        data.brand = "3D Warehouse (Exemplo)";
+        data.dimensions = "55 x 52 x 82 cm";
+        data.price = "R$ 890,00";
+        data.description = "Modelo importado do SketchUp (.skp -> .fbx). Clique para ver informações e segure para mover.";
+
+        FloorSnapConstraint snap = root.AddComponent<FloorSnapConstraint>();
+        snap.floorY = 0f;
+
+        Type grabType = FindType("UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable");
+        if (grabType != null)
+        {
+            Component grab = root.AddComponent(grabType);
+            var selectEnteredProp = grabType.GetProperty("selectEntered");
+            var selectExitedProp = grabType.GetProperty("selectExited");
+
+            if (selectEnteredProp?.GetValue(grab) is UnityEngine.Events.UnityEventBase enterEvent)
+            {
+                UnityEventTools.AddVoidPersistentListener(enterEvent, data.OpenInfoCard);
+            }
+
+            if (selectExitedProp?.GetValue(grab) is UnityEngine.Events.UnityEventBase exitEvent)
+            {
+                UnityEventTools.AddVoidPersistentListener(exitEvent, snap.SnapToFloor);
+            }
+        }
+
+        snap.SnapToFloor();
+        Undo.RegisterCreatedObjectUndo(root, "Criar Cadeira_Jantar_Interativa");
+    }
+
+    [MenuItem("Trabalho RV/3. Transformar Selecionado em Móvel Interativo")]
+    public static void ConvertSelectedToFurniture()
+    {
+        GameObject selected = Selection.activeGameObject;
+        if (selected == null)
+        {
+            EditorUtility.DisplayDialog("Nenhum objeto selecionado", "Clique em um modelo 3D na Hierarchy antes de usar esta opção.", "OK");
+            return;
+        }
+
+        if (EditorUtility.IsPersistent(selected))
+        {
+            EditorUtility.DisplayDialog("Objeto está na pasta Project", "Arraste o modelo para dentro da cena (Hierarchy) primeiro, selecione ele na Hierarchy e clique no botão 3 novamente.", "OK");
+            return;
+        }
+
+        Undo.RegisterFullObjectHierarchyUndo(selected, "Transformar em Móvel Interativo");
+
+        Bounds bounds = CalculateHierarchyBounds(selected);
+
+        if (selected.GetComponent<Collider>() == null)
+        {
+            BoxCollider box = Undo.AddComponent<BoxCollider>(selected);
+            box.center = selected.transform.InverseTransformPoint(bounds.center);
+            Vector3 localSize = selected.transform.InverseTransformVector(bounds.size);
+            box.size = new Vector3(Mathf.Abs(localSize.x), Mathf.Abs(localSize.y), Mathf.Abs(localSize.z));
+        }
+
+        Rigidbody rb = selected.GetComponent<Rigidbody>();
+        if (rb == null) rb = Undo.AddComponent<Rigidbody>(selected);
+        rb.useGravity = true;
+        rb.isKinematic = false;
+        rb.linearDamping = 4f;
+        rb.angularDamping = 4f;
+        rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+
+        FurnitureData data = selected.GetComponent<FurnitureData>();
+        if (data == null) data = Undo.AddComponent<FurnitureData>(selected);
+        if (data.furnitureName == "Nome do Móvel")
+        {
+            data.furnitureName = selected.name;
+        }
+        if (data.dimensions == "00 x 00 x 00 cm")
+        {
+            data.dimensions = $"{bounds.size.x * 100f:F0} x {bounds.size.y * 100f:F0} x {bounds.size.z * 100f:F0} cm";
+        }
+
+        FloorSnapConstraint snap = selected.GetComponent<FloorSnapConstraint>();
+        if (snap == null) snap = Undo.AddComponent<FloorSnapConstraint>(selected);
+        snap.floorY = 0f;
+
+        Type grabType = FindType("UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable");
+        if (grabType != null)
+        {
+            Component grab = selected.GetComponent(grabType);
+            if (grab == null) grab = Undo.AddComponent(selected, grabType);
+
+            var movementProp = grabType.GetProperty("movementType");
+            if (movementProp != null && movementProp.PropertyType.IsEnum)
+            {
+                movementProp.SetValue(grab, Enum.Parse(movementProp.PropertyType, "VelocityTracking"));
+            }
+
+            var throwProp = grabType.GetProperty("throwOnDetach");
+            if (throwProp != null && throwProp.PropertyType == typeof(bool))
+            {
+                throwProp.SetValue(grab, false);
+            }
+
+            var selectEnteredProp = grabType.GetProperty("selectEntered");
+            var selectExitedProp = grabType.GetProperty("selectExited");
+
+            if (selectEnteredProp?.GetValue(grab) is UnityEngine.Events.UnityEventBase enterEvent && enterEvent.GetPersistentEventCount() == 0)
+            {
+                UnityEventTools.AddVoidPersistentListener(enterEvent, data.OpenInfoCard);
+            }
+
+            if (selectExitedProp?.GetValue(grab) is UnityEngine.Events.UnityEventBase exitEvent && exitEvent.GetPersistentEventCount() == 0)
+            {
+                UnityEventTools.AddVoidPersistentListener(exitEvent, snap.SnapToFloor);
+            }
+        }
+
+        // Alinha no chão usando o bounds calculado no Editor
+        float deltaY = 0f - bounds.min.y;
+        selected.transform.position += new Vector3(0f, deltaY, 0f);
+
+        EditorUtility.SetDirty(selected);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(selected);
+        EditorUtility.DisplayDialog("Pronto!", $"'{selected.name}' agora é um móvel interativo completo!\nDimensões detectadas: {data.dimensions}", "OK");
+    }
+
+    [MenuItem("Trabalho RV/5. Extrair Materiais e Texturas do Selecionado")]
+    public static void ExtractMaterialsAndTextures()
+    {
+        UnityEngine.Object active = Selection.activeObject;
+        if (active == null)
+        {
+            EditorUtility.DisplayDialog("Nada selecionado", "Clique em um modelo (.fbx) na pasta Models ou no objeto na Hierarchy.", "OK");
+            return;
+        }
+
+        string assetPath = AssetDatabase.GetAssetPath(active);
+        if (string.IsNullOrEmpty(assetPath) && active is GameObject go)
+        {
+            assetPath = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(go);
+            if (string.IsNullOrEmpty(assetPath))
+            {
+                MeshFilter mf = go.GetComponentInChildren<MeshFilter>();
+                if (mf != null && mf.sharedMesh != null)
+                {
+                    assetPath = AssetDatabase.GetAssetPath(mf.sharedMesh);
+                }
+            }
+        }
+
+        ModelImporter importer = AssetImporter.GetAtPath(assetPath) as ModelImporter;
+        if (importer == null)
+        {
+            EditorUtility.DisplayDialog("Modelo não encontrado", "Selecione o arquivo .fbx na janela Project (ou um objeto vindo de um .fbx na cena).", "OK");
+            return;
+        }
+
+        string modelName = System.IO.Path.GetFileNameWithoutExtension(assetPath);
+        string matFolder = $"Assets/Materials/{modelName}";
+        string texFolder = $"{matFolder}/Textures";
+
+        EnsureFolder("Assets/Materials");
+        EnsureFolder(matFolder);
+        EnsureFolder(texFolder);
+
+        // 1. Extrai texturas embutidas (se o .fbx tiver texturas vindas do SketchUp)
+        bool hadTextures = importer.ExtractTextures(texFolder);
+
+        // 2. Extrai os materiais embutidos para poder editar cores e texturas no Unity
+        int extractedMats = 0;
+        UnityEngine.Object[] subAssets = AssetDatabase.LoadAllAssetsAtPath(assetPath);
+        foreach (UnityEngine.Object sub in subAssets)
+        {
+            if (sub is Material mat)
+            {
+                string safeName = string.Join("_", mat.name.Split(System.IO.Path.GetInvalidFileNameChars()));
+                string destPath = $"{matFolder}/{safeName}.mat";
+                if (!System.IO.File.Exists(destPath))
+                {
+                    string error = AssetDatabase.ExtractAsset(mat, destPath);
+                    if (string.IsNullOrEmpty(error))
+                    {
+                        extractedMats++;
+                    }
+                }
+            }
+        }
+
+        AssetDatabase.WriteImportSettingsIfDirty(assetPath);
+        AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+        AssetDatabase.Refresh();
+
+        EditorUtility.DisplayDialog(
+            "Materiais e Texturas Extraídos!",
+            $"Modelo: {modelName}\n" +
+            $"• Materiais extraídos: {extractedMats} (salvos em {matFolder})\n" +
+            $"• Texturas embutidas encontradas: {(hadTextures ? "Sim (salvas em Textures)" : "Nenhuma textura embutida no .fbx")}\n\n" +
+            "Dica: Se o conversor online não trouxe as texturas do SketchUp, agora você pode arrastar qualquer imagem para o 'Albedo' dos materiais extraídos!",
+            "OK"
+        );
+    }
+
+    private static void EnsureFolder(string folderPath)
+    {
+        if (AssetDatabase.IsValidFolder(folderPath)) return;
+        string parent = System.IO.Path.GetDirectoryName(folderPath).Replace("\\", "/");
+        string folderName = System.IO.Path.GetFileName(folderPath);
+        if (!AssetDatabase.IsValidFolder(parent)) EnsureFolder(parent);
+        AssetDatabase.CreateFolder(parent, folderName);
+    }
+
+    [MenuItem("Trabalho RV/4. Criar Sala Modelo (Paredes, Materiais e Luz)")]
+    public static void CreateSampleRoom()
+    {
+        if (!AssetDatabase.IsValidFolder("Assets/Materials"))
+        {
+            AssetDatabase.CreateFolder("Assets", "Materials");
+        }
+
+        // Materiais simples e leves para Quest
+        Material floorMat = CreateOrLoadMaterial("Assets/Materials/Piso_Madeira.mat", new Color(0.72f, 0.56f, 0.40f), 0.35f);
+        Material wallMat = CreateOrLoadMaterial("Assets/Materials/Parede_Fosca.mat", new Color(0.92f, 0.90f, 0.87f), 0.08f);
+
+        GameObject floor = GameObject.Find("Piso_Ambiente");
+        if (floor != null)
+        {
+            var r = floor.GetComponent<Renderer>();
+            if (r != null) r.sharedMaterial = floorMat;
+        }
+
+        if (GameObject.Find("Ambiente_Paredes") == null)
+        {
+            GameObject room = new GameObject("Ambiente_Paredes");
+            Undo.RegisterCreatedObjectUndo(room, "Criar Ambiente_Paredes");
+
+            // Sala 6m x 6m com pé-direito de 2.8m e vão de janela na parede da frente
+            CreateWall(room.transform, "Parede_Fundo", new Vector3(0f, 1.4f, 4f), new Vector3(6.3f, 2.8f, 0.15f), wallMat);
+            CreateWall(room.transform, "Parede_Esquerda", new Vector3(-3.075f, 1.4f, 1f), new Vector3(0.15f, 2.8f, 6f), wallMat);
+            CreateWall(room.transform, "Parede_Direita", new Vector3(3.075f, 1.4f, 1f), new Vector3(0.15f, 2.8f, 6f), wallMat);
+
+            // Parede traseira dividida para deixar uma abertura de porta (1m de largura)
+            CreateWall(room.transform, "Parede_Entrada_Esq", new Vector3(-1.8f, 1.4f, -2f), new Vector3(2.7f, 2.8f, 0.15f), wallMat);
+            CreateWall(room.transform, "Parede_Entrada_Dir", new Vector3(1.8f, 1.4f, -2f), new Vector3(2.7f, 2.8f, 0.15f), wallMat);
+            CreateWall(room.transform, "Parede_Entrada_Topo", new Vector3(0f, 2.45f, -2f), new Vector3(1.1f, 0.7f, 0.15f), wallMat);
+        }
+
+        // Luz interna suave
+        if (GameObject.Find("Luz_Sala") == null)
+        {
+            GameObject lightGo = new GameObject("Luz_Sala");
+            Light pointLight = lightGo.AddComponent<Light>();
+            pointLight.type = LightType.Point;
+            pointLight.range = 10f;
+            pointLight.intensity = 1.6f;
+            pointLight.color = new Color(1f, 0.95f, 0.88f); // Luz quente aconchegante
+            lightGo.transform.position = new Vector3(0f, 2.6f, 1f);
+            Undo.RegisterCreatedObjectUndo(lightGo, "Criar Luz_Sala");
+        }
+
+        // Reflection Probe para reflexos realistas no piso e móveis (leve no Quest)
+        if (GameObject.Find("ReflectionProbe_Sala") == null)
+        {
+            GameObject probeGo = new GameObject("ReflectionProbe_Sala");
+            ReflectionProbe probe = probeGo.AddComponent<ReflectionProbe>();
+            probe.size = new Vector3(7f, 3.5f, 7f);
+            probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Realtime;
+            probe.refreshMode = UnityEngine.Rendering.ReflectionProbeRefreshMode.OnAwake;
+            probeGo.transform.position = new Vector3(0f, 1.5f, 1f);
+            Undo.RegisterCreatedObjectUndo(probeGo, "Criar ReflectionProbe_Sala");
+        }
+
+        AssetDatabase.SaveAssets();
+        EditorUtility.DisplayDialog(
+            "Sala Modelo Criada!",
+            "Paredes (6m x 6m), materiais editáveis (em Assets/Materials), luz interna e Reflection Probe foram adicionados!\n\n" +
+            "Você pode selecionar qualquer parede na Hierarchy e mover/esticar usando a ferramenta Scale (R) ou Move (W).",
+            "Perfeito!"
+        );
+    }
+
+    private static void CreateWall(Transform parent, string name, Vector3 pos, Vector3 scale, Material mat)
+    {
+        GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        wall.name = name;
+        wall.transform.SetParent(parent, false);
+        wall.transform.position = pos;
+        wall.transform.localScale = scale;
+        wall.isStatic = true;
+        var r = wall.GetComponent<Renderer>();
+        if (r != null) r.sharedMaterial = mat;
+    }
+
+    private static Material CreateOrLoadMaterial(string path, Color color, float smoothness)
+    {
+        Material existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (existing != null) return existing;
+
+        Shader shader = Shader.Find("Standard");
+        Material mat = new Material(shader);
+        mat.color = color;
+        mat.SetFloat("_Glossiness", smoothness);
+        AssetDatabase.CreateAsset(mat, path);
+        return mat;
+    }
+
+    private static Bounds CalculateHierarchyBounds(GameObject go)
+    {
+        Renderer[] renderers = go.GetComponentsInChildren<Renderer>();
+        if (renderers.Length == 0)
+        {
+            return new Bounds(go.transform.position + Vector3.up * 0.45f, new Vector3(0.5f, 0.9f, 0.5f));
+        }
+
+        Bounds b = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
+        {
+            b.Encapsulate(renderers[i].bounds);
+        }
+        return b;
+    }
+
+    private static void ConfigurePlayerSettings()
+    {
+        PlayerSettings.colorSpace = ColorSpace.Linear;
+        PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+        PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)32;
+        Debug.Log("[Trabalho RV] PlayerSettings configurados para Meta Quest (Linear, IL2CPP, ARM64, API 32).");
+    }
+
+    private static void SetupFloor()
+    {
+        if (GameObject.Find("Piso_Ambiente") != null) return;
+
+        GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        floor.name = "Piso_Ambiente";
+        floor.transform.position = Vector3.zero;
+        floor.transform.localScale = new Vector3(1.5f, 1f, 1.5f); // 15m x 15m
+
+        Type teleportAreaType = FindType("UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationArea");
+        if (teleportAreaType != null)
+        {
+            floor.AddComponent(teleportAreaType);
+        }
+
+        Undo.RegisterCreatedObjectUndo(floor, "Criar Piso_Ambiente");
+        Debug.Log("[Trabalho RV] Piso_Ambiente criado na cena.");
+    }
+
+    private static void SetupInteractionManager()
+    {
+        Type managerType = FindType("UnityEngine.XR.Interaction.Toolkit.XRInteractionManager");
+        if (managerType == null || UnityEngine.Object.FindFirstObjectByType(managerType) != null) return;
+
+        GameObject go = new GameObject("XR Interaction Manager");
+        go.AddComponent(managerType);
+        Undo.RegisterCreatedObjectUndo(go, "Criar XR Interaction Manager");
+    }
+
+    private static void SetupFurnitureInfoCanvas()
+    {
+        if (UnityEngine.Object.FindFirstObjectByType<FurnitureInfoUI>() != null) return;
+
+        GameObject canvasGo = new GameObject("FurnitureInfoCanvas");
+        Canvas canvas = canvasGo.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.WorldSpace;
+
+        RectTransform canvasRect = canvasGo.GetComponent<RectTransform>();
+        canvasRect.sizeDelta = new Vector2(520f, 360f);
+        canvasRect.localScale = Vector3.one * 0.002f; // ~1m de largura no mundo VR
+        canvasGo.transform.position = new Vector3(0f, 1.4f, 2f);
+
+        var scaler = canvasGo.AddComponent<CanvasScaler>();
+        scaler.dynamicPixelsPerUnit = 20f;
+        canvasGo.AddComponent<GraphicRaycaster>();
+
+        Type trackedRaycaster = FindType("UnityEngine.XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster");
+        if (trackedRaycaster != null)
+        {
+            canvasGo.AddComponent(trackedRaycaster);
+        }
+
+        // Fundo do painel
+        GameObject panelGo = new GameObject("Panel");
+        panelGo.transform.SetParent(canvasGo.transform, false);
+        Image panelImg = panelGo.AddComponent<Image>();
+        panelImg.color = new Color(0.09f, 0.11f, 0.14f, 0.92f);
+
+        RectTransform panelRect = panelGo.GetComponent<RectTransform>();
+        panelRect.anchorMin = Vector2.zero;
+        panelRect.anchorMax = Vector2.one;
+        panelRect.offsetMin = Vector2.zero;
+        panelRect.offsetMax = Vector2.zero;
+
+        VerticalLayoutGroup layout = panelGo.AddComponent<VerticalLayoutGroup>();
+        layout.padding = new RectOffset(28, 28, 24, 24);
+        layout.spacing = 10f;
+        layout.childControlHeight = false;
+        layout.childControlWidth = true;
+
+        TMP_Text titleText = CreateLabel(panelGo.transform, "TitleText", "Nome do Móvel", 30, FontStyles.Bold, Color.white, 42f);
+        TMP_Text brandText = CreateLabel(panelGo.transform, "BrandText", "Marca: -", 22, FontStyles.Normal, new Color(0.75f, 0.88f, 1f), 30f);
+        TMP_Text dimText = CreateLabel(panelGo.transform, "DimensionsText", "Dimensões: -", 22, FontStyles.Normal, Color.white, 30f);
+        TMP_Text priceText = CreateLabel(panelGo.transform, "PriceText", "Valor: -", 24, FontStyles.Bold, new Color(0.55f, 0.95f, 0.65f), 34f);
+        TMP_Text descText = CreateLabel(panelGo.transform, "DescriptionText", "Descrição do item.", 19, FontStyles.Normal, new Color(0.85f, 0.85f, 0.85f), 85f);
+
+        Button closeBtn = CreateCloseButton(panelGo.transform);
+
+        FurnitureInfoUI infoUI = canvasGo.AddComponent<FurnitureInfoUI>();
+        infoUI.panelRoot = panelGo;
+        infoUI.titleText = titleText;
+        infoUI.brandText = brandText;
+        infoUI.dimensionsText = dimText;
+        infoUI.priceText = priceText;
+        infoUI.descriptionText = descText;
+
+        UnityEventTools.AddPersistentListener(closeBtn.onClick, infoUI.Hide);
+
+        Undo.RegisterCreatedObjectUndo(canvasGo, "Criar FurnitureInfoCanvas");
+        Debug.Log("[Trabalho RV] FurnitureInfoCanvas criado e configurado.");
+    }
+
+    private static TMP_Text CreateLabel(Transform parent, string name, string text, float fontSize, FontStyles style, Color color, float height)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        RectTransform rect = go.AddComponent<RectTransform>();
+        rect.sizeDelta = new Vector2(460f, height);
+
+        TextMeshProUGUI tmp = go.AddComponent<TextMeshProUGUI>();
+        tmp.text = text;
+        tmp.fontSize = fontSize;
+        tmp.fontStyle = style;
+        tmp.color = color;
+        tmp.textWrappingMode = TextWrappingModes.Normal;
+        return tmp;
+    }
+
+    private static Button CreateCloseButton(Transform parent)
+    {
+        GameObject btnGo = new GameObject("CloseButton");
+        btnGo.transform.SetParent(parent, false);
+        RectTransform rect = btnGo.AddComponent<RectTransform>();
+        rect.sizeDelta = new Vector2(180f, 44f);
+
+        Image img = btnGo.AddComponent<Image>();
+        img.color = new Color(0.8f, 0.25f, 0.25f, 1f);
+
+        Button btn = btnGo.AddComponent<Button>();
+
+        GameObject txtGo = new GameObject("Text");
+        txtGo.transform.SetParent(btnGo.transform, false);
+        RectTransform txtRect = txtGo.AddComponent<RectTransform>();
+        txtRect.anchorMin = Vector2.zero;
+        txtRect.anchorMax = Vector2.one;
+        txtRect.offsetMin = Vector2.zero;
+        txtRect.offsetMax = Vector2.zero;
+
+        TextMeshProUGUI tmp = txtGo.AddComponent<TextMeshProUGUI>();
+        tmp.text = "Fechar";
+        tmp.fontSize = 22;
+        tmp.fontStyle = FontStyles.Bold;
+        tmp.color = Color.white;
+        tmp.alignment = TextAlignmentOptions.Center;
+
+        return btn;
+    }
+
+    private static Type FindType(string fullName)
+    {
+        foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+        {
+            Type t = asm.GetType(fullName);
+            if (t != null) return t;
+        }
+        return null;
+    }
+}
