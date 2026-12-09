@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
 using TMPro;
 using UnityEditor;
 using UnityEditor.Build;
@@ -227,43 +230,46 @@ public static class VRAutoSetup
         float deltaY = 0f - bounds.min.y;
         selected.transform.position += new Vector3(0f, deltaY, 0f);
 
+        string materialSummary = SetupMaterialsAndTexturesForObject(selected);
+
         EditorUtility.SetDirty(selected);
         PrefabUtility.RecordPrefabInstancePropertyModifications(selected);
-        EditorUtility.DisplayDialog("Pronto!", $"'{selected.name}' agora é um móvel interativo completo!\nDimensões detectadas: {data.dimensions}", "OK");
+        EditorUtility.DisplayDialog(
+            "Pronto!",
+            $"'{selected.name}' agora é um móvel interativo completo!\n" +
+            $"• Dimensões detectadas: {data.dimensions}\n" +
+            $"{materialSummary}",
+            "OK"
+        );
     }
 
-    [MenuItem("Trabalho RV/5. Extrair Materiais e Texturas do Selecionado")]
-    public static void ExtractMaterialsAndTextures()
+    private struct MaterialTextureLinks
     {
-        UnityEngine.Object active = Selection.activeObject;
-        if (active == null)
-        {
-            EditorUtility.DisplayDialog("Nada selecionado", "Clique em um modelo (.fbx) na pasta Models ou no objeto na Hierarchy.", "OK");
-            return;
-        }
+        public string albedoTex;
+        public string normalTex;
+    }
 
-        string assetPath = AssetDatabase.GetAssetPath(active);
-        if (string.IsNullOrEmpty(assetPath) && active is GameObject go)
+    private static string SetupMaterialsAndTexturesForObject(GameObject target)
+    {
+        string assetPath = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(target);
+        if (string.IsNullOrEmpty(assetPath))
         {
-            assetPath = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(go);
-            if (string.IsNullOrEmpty(assetPath))
+            MeshFilter mf = target.GetComponentInChildren<MeshFilter>(true);
+            if (mf != null && mf.sharedMesh != null)
             {
-                MeshFilter mf = go.GetComponentInChildren<MeshFilter>();
-                if (mf != null && mf.sharedMesh != null)
-                {
-                    assetPath = AssetDatabase.GetAssetPath(mf.sharedMesh);
-                }
+                assetPath = AssetDatabase.GetAssetPath(mf.sharedMesh);
             }
         }
 
-        ModelImporter importer = AssetImporter.GetAtPath(assetPath) as ModelImporter;
-        if (importer == null)
+        if (string.IsNullOrEmpty(assetPath) || !assetPath.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase))
         {
-            EditorUtility.DisplayDialog("Modelo não encontrado", "Selecione o arquivo .fbx na janela Project (ou um objeto vindo de um .fbx na cena).", "OK");
-            return;
+            return "• Materiais: modelo não veio de um arquivo .fbx.";
         }
 
-        string modelName = System.IO.Path.GetFileNameWithoutExtension(assetPath);
+        ModelImporter importer = AssetImporter.GetAtPath(assetPath) as ModelImporter;
+        if (importer == null) return "• Materiais: não foi possível ler o ModelImporter.";
+
+        string modelName = Path.GetFileNameWithoutExtension(assetPath);
         string matFolder = $"Assets/Materials/{modelName}";
         string texFolder = $"{matFolder}/Textures";
 
@@ -271,22 +277,41 @@ public static class VRAutoSetup
         EnsureFolder(matFolder);
         EnsureFolder(texFolder);
 
-        // 1. Extrai texturas embutidas (se o .fbx tiver texturas vindas do SketchUp)
-        bool hadTextures = importer.ExtractTextures(texFolder);
+        // 1. Extrai texturas via Unity e faz fallback direto no binário do .fbx (resolve casos do ImageToStl)
+        importer.ExtractTextures(texFolder);
+        Dictionary<string, string> texMap = ExtractEmbeddedFbxTextures(assetPath, texFolder);
+        AssetDatabase.Refresh();
 
-        // 2. Extrai os materiais embutidos para poder editar cores e texturas no Unity
-        int extractedMats = 0;
-        UnityEngine.Object[] subAssets = AssetDatabase.LoadAllAssetsAtPath(assetPath);
-        foreach (UnityEngine.Object sub in subAssets)
+        // 2. Configura mapas normais (_normal) e indexa todas as texturas da pasta
+        foreach (string file in Directory.GetFiles(texFolder))
         {
-            if (sub is Material mat)
+            if (file.EndsWith(".meta", StringComparison.OrdinalIgnoreCase)) continue;
+            string unityTexPath = file.Replace("\\", "/");
+            string key = Path.GetFileNameWithoutExtension(unityTexPath);
+            texMap[key] = unityTexPath;
+
+            if (key.EndsWith("_normal", StringComparison.OrdinalIgnoreCase))
             {
-                string safeName = string.Join("_", mat.name.Split(System.IO.Path.GetInvalidFileNameChars()));
-                string destPath = $"{matFolder}/{safeName}.mat";
-                if (!System.IO.File.Exists(destPath))
+                TextureImporter texImp = AssetImporter.GetAtPath(unityTexPath) as TextureImporter;
+                if (texImp != null && texImp.textureType != TextureImporterType.NormalMap)
                 {
-                    string error = AssetDatabase.ExtractAsset(mat, destPath);
-                    if (string.IsNullOrEmpty(error))
+                    texImp.textureType = TextureImporterType.NormalMap;
+                    texImp.SaveAndReimport();
+                }
+            }
+        }
+
+        // 3. Extrai materiais ainda embutidos no .fbx
+        int extractedMats = 0;
+        foreach (UnityEngine.Object sub in AssetDatabase.LoadAllAssetsAtPath(assetPath))
+        {
+            if (sub is Material subMat)
+            {
+                string safeName = SanitizeFileName(subMat.name);
+                string destPath = $"{matFolder}/{safeName}.mat";
+                if (!File.Exists(destPath))
+                {
+                    if (string.IsNullOrEmpty(AssetDatabase.ExtractAsset(subMat, destPath)))
                     {
                         extractedMats++;
                     }
@@ -294,18 +319,233 @@ public static class VRAutoSetup
             }
         }
 
-        AssetDatabase.WriteImportSettingsIfDirty(assetPath);
-        AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
-        AssetDatabase.Refresh();
+        if (extractedMats > 0)
+        {
+            AssetDatabase.WriteImportSettingsIfDirty(assetPath);
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+            AssetDatabase.Refresh();
+        }
 
-        EditorUtility.DisplayDialog(
-            "Materiais e Texturas Extraídos!",
-            $"Modelo: {modelName}\n" +
-            $"• Materiais extraídos: {extractedMats} (salvos em {matFolder})\n" +
-            $"• Texturas embutidas encontradas: {(hadTextures ? "Sim (salvas em Textures)" : "Nenhuma textura embutida no .fbx")}\n\n" +
-            "Dica: Se o conversor online não trouxe as texturas do SketchUp, agora você pode arrastar qualquer imagem para o 'Albedo' dos materiais extraídos!",
-            "OK"
-        );
+        // 4. Lê as conexões Material <-> Texture direto do .fbx e conecta nos materiais da cena
+        Dictionary<string, MaterialTextureLinks> fbxLinks = ParseFbxMaterialTextureLinks(assetPath);
+        int linkedCount = 0;
+        HashSet<Material> processedMats = new HashSet<Material>();
+
+        foreach (Renderer rend in target.GetComponentsInChildren<Renderer>(true))
+        {
+            foreach (Material mat in rend.sharedMaterials)
+            {
+                if (mat == null || !processedMats.Add(mat)) continue;
+
+                string normMatName = NormalizeKey(mat.name);
+                if (!fbxLinks.TryGetValue(normMatName, out MaterialTextureLinks links))
+                {
+                    // Tenta casar nomes duplicados como Suede_Dark_Gray1 -> Suede_Dark_Gray
+                    string trimmed = normMatName.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
+                    fbxLinks.TryGetValue(trimmed, out links);
+                }
+
+                bool changed = false;
+                if (!string.IsNullOrEmpty(links.albedoTex) && texMap.TryGetValue(links.albedoTex, out string albedoPath))
+                {
+                    Texture2D tex = AssetDatabase.LoadAssetAtPath<Texture2D>(albedoPath);
+                    if (tex != null && mat.GetTexture("_MainTex") != tex)
+                    {
+                        mat.SetTexture("_MainTex", tex);
+                        mat.SetColor("_Color", Color.white);
+                        changed = true;
+                    }
+                }
+
+                if (!string.IsNullOrEmpty(links.normalTex) && texMap.TryGetValue(links.normalTex, out string normPath))
+                {
+                    Texture2D normTex = AssetDatabase.LoadAssetAtPath<Texture2D>(normPath);
+                    if (normTex != null && mat.GetTexture("_BumpMap") != normTex)
+                    {
+                        mat.SetTexture("_BumpMap", normTex);
+                        mat.EnableKeyword("_NORMALMAP");
+                        changed = true;
+                    }
+                }
+
+                if (changed)
+                {
+                    EditorUtility.SetDirty(mat);
+                    linkedCount++;
+                }
+            }
+        }
+
+        AssetDatabase.SaveAssets();
+        return $"• Texturas extraídas: {texMap.Count} | Materiais atualizados: {linkedCount} (pasta {matFolder})";
+    }
+
+    private static Dictionary<string, string> ExtractEmbeddedFbxTextures(string fbxAssetPath, string texFolder)
+    {
+        Dictionary<string, string> result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        byte[] data = File.ReadAllBytes(fbxAssetPath);
+        byte[] relPattern = Encoding.ASCII.GetBytes("RelativeFilenameS");
+        byte[] contentPattern = Encoding.ASCII.GetBytes("ContentR");
+
+        int pos = 0;
+        while ((pos = IndexOfBytes(data, relPattern, pos, data.Length)) >= 0)
+        {
+            int lenOffset = pos + relPattern.Length;
+            if (lenOffset + 4 > data.Length) break;
+
+            int strLen = BitConverter.ToInt32(data, lenOffset);
+            int strStart = lenOffset + 4;
+            pos = strStart;
+
+            if (strLen <= 0 || strLen > 260 || strStart + strLen > data.Length) continue;
+
+            string relFile = Encoding.UTF8.GetString(data, strStart, strLen);
+            string fileName = Path.GetFileName(relFile);
+            if (!IsSupportedImage(fileName)) continue;
+
+            int searchLimit = Math.Min(data.Length, strStart + strLen + 512);
+            int cPos = IndexOfBytes(data, contentPattern, strStart + strLen, searchLimit);
+            if (cPos < 0 || cPos + contentPattern.Length + 4 > data.Length) continue;
+
+            int imgLen = BitConverter.ToInt32(data, cPos + contentPattern.Length);
+            int imgStart = cPos + contentPattern.Length + 4;
+            if (imgLen <= 16 || imgStart + imgLen > data.Length) continue;
+
+            string outPath = $"{texFolder}/{fileName}";
+            if (!File.Exists(outPath))
+            {
+                byte[] imgBytes = new byte[imgLen];
+                Buffer.BlockCopy(data, imgStart, imgBytes, 0, imgLen);
+                File.WriteAllBytes(outPath, imgBytes);
+            }
+
+            result[Path.GetFileNameWithoutExtension(fileName)] = outPath;
+            pos = imgStart + imgLen;
+        }
+
+        return result;
+    }
+
+    private static Dictionary<string, MaterialTextureLinks> ParseFbxMaterialTextureLinks(string fbxAssetPath)
+    {
+        Dictionary<string, MaterialTextureLinks> matLinks = new Dictionary<string, MaterialTextureLinks>(StringComparer.OrdinalIgnoreCase);
+        byte[] data = File.ReadAllBytes(fbxAssetPath);
+
+        Dictionary<long, string> materialIds = ReadFbxNodeIds(data, "\0\x01Material");
+        Dictionary<long, string> textureIds = ReadFbxNodeIds(data, "\0\x01Texture");
+
+        byte[] opPattern = new byte[] { (byte)'S', 0x02, 0x00, 0x00, 0x00, (byte)'O', (byte)'P', (byte)'L' };
+        int pos = 0;
+        while ((pos = IndexOfBytes(data, opPattern, pos, data.Length)) >= 0)
+        {
+            if (pos + 30 > data.Length) break;
+
+            long srcId = BitConverter.ToInt64(data, pos + 8);
+            if (data[pos + 16] != (byte)'L' || data[pos + 25] != (byte)'S')
+            {
+                pos += 8;
+                continue;
+            }
+
+            long dstId = BitConverter.ToInt64(data, pos + 17);
+            int propLen = BitConverter.ToInt32(data, pos + 26);
+            if (propLen <= 0 || propLen > 128 || pos + 30 + propLen > data.Length)
+            {
+                pos += 8;
+                continue;
+            }
+
+            string propName = Encoding.UTF8.GetString(data, pos + 30, propLen);
+            if (textureIds.TryGetValue(srcId, out string texName) && materialIds.TryGetValue(dstId, out string matName))
+            {
+                string key = NormalizeKey(matName);
+                matLinks.TryGetValue(key, out MaterialTextureLinks entry);
+
+                if (propName.IndexOf("Diffuse", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    entry.albedoTex = texName;
+                }
+                else if (propName.IndexOf("Normal", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                         propName.IndexOf("Bump", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    entry.normalTex = texName;
+                }
+
+                matLinks[key] = entry;
+            }
+
+            pos += 30 + propLen;
+        }
+
+        return matLinks;
+    }
+
+    private static Dictionary<long, string> ReadFbxNodeIds(byte[] data, string typeSuffix)
+    {
+        Dictionary<long, string> map = new Dictionary<long, string>();
+        byte[] suffix = Encoding.ASCII.GetBytes(typeSuffix);
+        int pos = 0;
+
+        while ((pos = IndexOfBytes(data, suffix, pos, data.Length)) >= 0)
+        {
+            int minS = Math.Max(9, pos - 128);
+            for (int s = pos - 1; s >= minS; s--)
+            {
+                if (data[s] == (byte)'S' && data[s - 9] == (byte)'L')
+                {
+                    int strLen = BitConverter.ToInt32(data, s + 1);
+                    if (strLen == (pos + suffix.Length) - (s + 5))
+                    {
+                        long id = BitConverter.ToInt64(data, s - 8);
+                        string name = Encoding.UTF8.GetString(data, s + 5, pos - (s + 5));
+                        map[id] = name;
+                        break;
+                    }
+                }
+            }
+            pos += suffix.Length;
+        }
+
+        return map;
+    }
+
+    private static int IndexOfBytes(byte[] haystack, byte[] needle, int start, int end)
+    {
+        int limit = Math.Min(end, haystack.Length) - needle.Length;
+        for (int i = start; i <= limit; i++)
+        {
+            bool match = true;
+            for (int j = 0; j < needle.Length; j++)
+            {
+                if (haystack[i + j] != needle[j])
+                {
+                    match = false;
+                    break;
+                }
+            }
+            if (match) return i;
+        }
+        return -1;
+    }
+
+    private static bool IsSupportedImage(string fileName)
+    {
+        string ext = Path.GetExtension(fileName);
+        return ext.Equals(".png", StringComparison.OrdinalIgnoreCase) ||
+               ext.Equals(".jpg", StringComparison.OrdinalIgnoreCase) ||
+               ext.Equals(".jpeg", StringComparison.OrdinalIgnoreCase) ||
+               ext.Equals(".tga", StringComparison.OrdinalIgnoreCase) ||
+               ext.Equals(".bmp", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string SanitizeFileName(string name)
+    {
+        return string.Join("_", name.Split(Path.GetInvalidFileNameChars()));
+    }
+
+    private static string NormalizeKey(string name)
+    {
+        return name.Replace("<", "_").Replace(">", "_").Replace(" ", "_").Trim();
     }
 
     private static void EnsureFolder(string folderPath)

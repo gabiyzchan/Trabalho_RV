@@ -17,9 +17,8 @@ Protótipo em Realidade Virtual para visualização de ambientes em planta e dec
 O script [Assets/Editor/VRAutoSetup.cs](Assets/Editor/VRAutoSetup.cs) cria o menu **`Trabalho RV`** na barra superior do Unity:
 - **1. Configurar Quest e Cena Inicial:** Configura PlayerSettings para Meta Quest (`Linear`, `IL2CPP`, `ARM64`, `Android API 32`), cria o piso com teletransporte e o painel 3D da ficha técnica.
 - **2. Adicionar XR Origin, Simulador e Cadeira:** Adiciona `XR Origin (XR Rig)`, `XR Device Simulator` e a cadeira de exemplo.
-- **3. Transformar Selecionado em Móvel Interativo:** Selecionando qualquer `.fbx` colocado na cena (`Hierarchy`), adiciona `BoxCollider`, `Rigidbody` (`ContinuousDynamic`), `XRGrabInteractable` (`VelocityTracking`), `FloorSnapConstraint` e `FurnitureData` (com dimensões calculadas em cm).
+- **3. Transformar Selecionado em Móvel Interativo:** Selecionando qualquer `.fbx` colocado na cena (`Hierarchy`), adiciona `BoxCollider`, `Rigidbody` (`ContinuousDynamic`), `XRGrabInteractable` (`VelocityTracking`), `FloorSnapConstraint`, `FurnitureData` (com dimensões calculadas em cm) e extrai/conecta automaticamente os materiais e texturas do `.fbx`.
 - **4. Criar Sala Modelo (Paredes, Materiais e Luz):** Cria paredes base, materiais editáveis em `Assets/Materials/`, luz interna e `Reflection Probe`.
-- **5. Extrair Materiais e Texturas do Selecionado:** Extrai materiais e texturas embutidas de arquivos `.fbx` para `Assets/Materials/<Modelo>/`.
 
 ## Scripts principais (`Assets/Scripts/`)
 - `FurnitureData.cs` — Armazena nome, marca, dimensões, preço e descrição do móvel.
