@@ -1,0 +1,407 @@
+{
+  "project_info": {
+    "name": "Mansao_Contemporanea_3_Niveis_VR",
+    "unit": "meters",
+    "default_wall_height": 2.8,
+    "default_wall_thickness": 0.15
+  },
+  "player_spawn": {
+    "x": 2.0,
+    "y": 1.6,
+    "z": 1.5,
+    "rotation_y": 0.0
+  },
+  "floors": [
+    {
+      "id": "floor_garagem_subsolo",
+      "type": "floor",
+      "polygon": [[0.0, 0.0], [6.0, 0.0], [6.0, 12.0], [0.0, 12.0]],
+      "elevation": -1.2,
+      "thickness": 0.2,
+      "material": "polished_concrete"
+    },
+    {
+      "id": "floor_terreo_social",
+      "type": "floor",
+      "polygon": [[6.0, 0.0], [16.0, 0.0], [16.0, 12.0], [6.0, 12.0]],
+      "elevation": 0.0,
+      "thickness": 0.2,
+      "material": "porcelain_travertine"
+    },
+    {
+      "id": "floor_varanda_gourmet",
+      "type": "floor",
+      "polygon": [[6.0, 12.0], [16.0, 12.0], [16.0, 16.0], [6.0, 16.0]],
+      "elevation": 0.0,
+      "thickness": 0.2,
+      "material": "wood_deck"
+    },
+    {
+      "id": "floor_piscina_deck_baixo",
+      "type": "floor",
+      "polygon": [[0.0, 12.0], [6.0, 12.0], [6.0, 16.0], [0.0, 16.0]],
+      "elevation": -0.3,
+      "thickness": 0.2,
+      "material": "stone_slate"
+    },
+    {
+      "id": "floor_pavimento_superior",
+      "type": "floor",
+      "polygon": [[0.0, 0.0], [16.0, 0.0], [16.0, 12.0], [0.0, 12.0]],
+      "elevation": 3.0,
+      "thickness": 0.2,
+      "material": "wood_parquet"
+    },
+    {
+      "id": "void_escada_principal",
+      "type": "void",
+      "polygon": [[6.2, 4.0], [9.8, 4.0], [9.8, 8.2], [6.2, 8.2]],
+      "elevation": 3.0
+    },
+    {
+      "id": "void_pe_direito_duplo_living",
+      "type": "void",
+      "polygon": [[10.0, 7.0], [16.0, 7.0], [16.0, 12.0], [10.0, 12.0]],
+      "elevation": 3.0
+    },
+    {
+      "id": "ceiling_superior",
+      "type": "ceiling",
+      "polygon": [[0.0, 0.0], [16.0, 0.0], [16.0, 12.0], [0.0, 12.0]],
+      "elevation": 5.8,
+      "thickness": 0.2,
+      "material": "plaster_white"
+    }
+  ],
+  "walls": [
+    {
+      "id": "w_sub_fachada_portao",
+      "type": "door",
+      "start": [0.0, 0.0], "end": [6.0, 0.0], "elevation": -1.2,
+      "height": 4.0, "thickness": 0.2,
+      "opening_width": 4.8, "opening_height": 2.4,
+      "material": "concrete_board_formed"
+    },
+    {
+      "id": "w_sub_lateral_esquerda",
+      "type": "solid",
+      "start": [0.0, 0.0], "end": [0.0, 12.0], "elevation": -1.2,
+      "height": 4.0, "thickness": 0.2, "material": "concrete_board_formed"
+    },
+    {
+      "id": "w_sub_fundos_deposito",
+      "type": "door",
+      "start": [0.0, 12.0], "end": [6.0, 12.0], "elevation": -1.2,
+      "height": 4.0, "thickness": 0.2,
+      "opening_width": 1.0, "opening_height": 2.1,
+      "material": "plaster_white"
+    },
+    {
+      "id": "w_sub_muro_arrimo_1",
+      "type": "solid",
+      "start": [6.0, 0.0], "end": [6.0, 4.0], "elevation": -1.2,
+      "height": 4.0, "thickness": 0.25, "material": "concrete_exposed"
+    },
+    {
+      "id": "w_sub_muro_arrimo_2",
+      "type": "solid",
+      "start": [6.0, 6.2], "end": [6.0, 12.0], "elevation": -1.2,
+      "height": 4.0, "thickness": 0.25, "material": "concrete_exposed"
+    },
+    {
+      "id": "w_ter_fachada_entrada",
+      "type": "door",
+      "start": [6.0, 0.0], "end": [11.0, 0.0], "elevation": 0.0,
+      "height": 2.8, "thickness": 0.2,
+      "opening_width": 1.4, "opening_height": 2.5,
+      "material": "wood_slats"
+    },
+    {
+      "id": "w_ter_fachada_cozinha",
+      "type": "window",
+      "start": [11.0, 0.0], "end": [16.0, 0.0], "elevation": 0.0,
+      "height": 2.8, "thickness": 0.2,
+      "opening_width": 2.6, "opening_height": 1.1, "sill_height": 1.1,
+      "material": "plaster_white"
+    },
+    {
+      "id": "w_ter_lateral_direita_frente",
+      "type": "window",
+      "start": [16.0, 0.0], "end": [16.0, 7.0], "elevation": 0.0,
+      "height": 2.8, "thickness": 0.2,
+      "opening_width": 2.0, "opening_height": 1.2, "sill_height": 1.0,
+      "material": "plaster_white"
+    },
+    {
+      "id": "w_ter_lateral_direita_dupla",
+      "type": "window",
+      "start": [16.0, 7.0], "end": [16.0, 12.0], "elevation": 0.0,
+      "height": 5.8, "thickness": 0.2,
+      "opening_width": 3.4, "opening_height": 4.6, "sill_height": 0.5,
+      "material": "stone_travertine"
+    },
+    {
+      "id": "w_ter_fundos_vidro_living",
+      "type": "glass_wall",
+      "start": [10.0, 12.0], "end": [16.0, 12.0], "elevation": 0.0,
+      "height": 2.8, "thickness": 0.1, "opacity": 0.2,
+      "material": "clear_glass"
+    },
+    {
+      "id": "w_ter_fundos_porta_varanda",
+      "type": "door",
+      "start": [6.0, 12.0], "end": [10.0, 12.0], "elevation": 0.0,
+      "height": 2.8, "thickness": 0.2,
+      "opening_width": 2.2, "opening_height": 2.4,
+      "material": "plaster_white"
+    },
+    {
+      "id": "w_ter_ilha_cozinha",
+      "type": "half_wall",
+      "start": [11.5, 4.2], "end": [15.0, 4.2], "elevation": 0.0,
+      "height": 1.05, "thickness": 0.7, "material": "marble_black"
+    },
+    {
+      "id": "w_ter_lavabo_1",
+      "type": "solid",
+      "start": [9.5, 0.0], "end": [9.5, 2.2], "elevation": 0.0,
+      "height": 2.8, "thickness": 0.15, "material": "plaster_white"
+    },
+    {
+      "id": "w_ter_lavabo_porta",
+      "type": "door",
+      "start": [9.5, 2.2], "end": [11.2, 2.2], "elevation": 0.0,
+      "height": 2.8, "thickness": 0.15,
+      "opening_width": 0.8, "opening_height": 2.1,
+      "material": "plaster_white"
+    },
+    {
+      "id": "w_ter_lavabo_2",
+      "type": "solid",
+      "start": [11.2, 2.2], "end": [11.2, 0.0], "elevation": 0.0,
+      "height": 2.8, "thickness": 0.15, "material": "plaster_white"
+    },
+    {
+      "id": "w_ter_guarda_corpo_rampa",
+      "type": "half_wall",
+      "start": [6.0, 4.0], "end": [10.0, 4.0], "elevation": 0.0,
+      "height": 1.0, "thickness": 0.12, "material": "tempered_glass"
+    },
+    {
+      "id": "w_ext_parapeito_deck",
+      "type": "half_wall",
+      "start": [6.0, 13.5], "end": [6.0, 16.0], "elevation": 0.0,
+      "height": 1.05, "thickness": 0.12, "material": "tempered_glass"
+    },
+    {
+      "id": "col_ext_varanda_1",
+      "type": "column",
+      "position": [15.85, 15.85], "elevation": 0.0,
+      "width": 0.3, "depth": 0.3, "height": 2.8,
+      "material": "concrete_exposed"
+    },
+    {
+      "id": "col_ext_varanda_2",
+      "type": "column",
+      "position": [6.15, 15.85], "elevation": 0.0,
+      "width": 0.3, "depth": 0.3, "height": 2.8,
+      "material": "concrete_exposed"
+    },
+    {
+      "id": "col_ter_living",
+      "type": "column",
+      "position": [10.0, 7.0], "elevation": 0.0,
+      "width": 0.35, "depth": 0.35, "height": 5.8,
+      "material": "concrete_exposed"
+    },
+    {
+      "id": "w_sup_fachada_master",
+      "type": "window",
+      "start": [0.0, 0.0], "end": [6.0, 0.0], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.2,
+      "opening_width": 3.2, "opening_height": 1.4, "sill_height": 0.85,
+      "material": "plaster_white"
+    },
+    {
+      "id": "w_sup_fachada_quarto2",
+      "type": "window",
+      "start": [6.0, 0.0], "end": [11.0, 0.0], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.2,
+      "opening_width": 2.2, "opening_height": 1.3, "sill_height": 0.9,
+      "material": "plaster_white"
+    },
+    {
+      "id": "w_sup_fachada_quarto3",
+      "type": "window",
+      "start": [11.0, 0.0], "end": [16.0, 0.0], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.2,
+      "opening_width": 2.2, "opening_height": 1.3, "sill_height": 0.9,
+      "material": "plaster_white"
+    },
+    {
+      "id": "w_sup_lateral_esq",
+      "type": "window",
+      "start": [0.0, 0.0], "end": [0.0, 12.0], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.2,
+      "opening_width": 1.8, "opening_height": 1.2, "sill_height": 1.0,
+      "material": "plaster_white"
+    },
+    {
+      "id": "w_sup_lateral_dir_frente",
+      "type": "window",
+      "start": [16.0, 0.0], "end": [16.0, 7.0], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.2,
+      "opening_width": 1.6, "opening_height": 1.2, "sill_height": 1.0,
+      "material": "plaster_white"
+    },
+    {
+      "id": "w_sup_fundos_master",
+      "type": "window",
+      "start": [0.0, 12.0], "end": [6.0, 12.0], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.2,
+      "opening_width": 2.8, "opening_height": 1.4, "sill_height": 0.85,
+      "material": "plaster_white"
+    },
+    {
+      "id": "w_sup_fundos_vidro_duplo",
+      "type": "glass_wall",
+      "start": [10.0, 12.0], "end": [16.0, 12.0], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.1, "opacity": 0.2,
+      "material": "clear_glass"
+    },
+    {
+      "id": "w_sup_fundos_sala_intima",
+      "type": "window",
+      "start": [6.0, 12.0], "end": [10.0, 12.0], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.2,
+      "opening_width": 2.2, "opening_height": 1.4, "sill_height": 0.85,
+      "material": "plaster_white"
+    },
+    {
+      "id": "w_sup_div_master_corredor",
+      "type": "door",
+      "start": [6.0, 0.0], "end": [6.0, 4.0], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.15,
+      "opening_width": 0.9, "opening_height": 2.15,
+      "material": "plaster_white"
+    },
+    {
+      "id": "w_sup_div_master_closet",
+      "type": "door",
+      "start": [0.0, 7.5], "end": [6.0, 7.5], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.15,
+      "opening_width": 0.9, "opening_height": 2.15,
+      "material": "plaster_white"
+    },
+    {
+      "id": "w_sup_div_banho_master_1",
+      "type": "solid",
+      "start": [3.2, 7.5], "end": [3.2, 12.0], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.15, "material": "plaster_white"
+    },
+    {
+      "id": "w_sup_div_banho_master_porta",
+      "type": "door",
+      "start": [0.0, 9.5], "end": [3.2, 9.5], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.15,
+      "opening_width": 0.8, "opening_height": 2.1,
+      "material": "plaster_white"
+    },
+    {
+      "id": "w_sup_div_master_hall",
+      "type": "solid",
+      "start": [6.0, 4.0], "end": [6.0, 12.0], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.15, "material": "plaster_white"
+    },
+    {
+      "id": "w_sup_div_q2_q3",
+      "type": "solid",
+      "start": [11.0, 0.0], "end": [11.0, 4.0], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.15, "material": "plaster_white"
+    },
+    {
+      "id": "w_sup_div_q2_corredor",
+      "type": "door",
+      "start": [6.0, 4.0], "end": [11.0, 4.0], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.15,
+      "opening_width": 0.85, "opening_height": 2.1,
+      "material": "plaster_white"
+    },
+    {
+      "id": "w_sup_div_q3_corredor",
+      "type": "door",
+      "start": [11.0, 4.0], "end": [16.0, 4.0], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.15,
+      "opening_width": 0.85, "opening_height": 2.1,
+      "material": "plaster_white"
+    },
+    {
+      "id": "w_sup_div_banho_soc_1",
+      "type": "door",
+      "start": [13.5, 4.0], "end": [13.5, 7.0], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.15,
+      "opening_width": 0.8, "opening_height": 2.1,
+      "material": "plaster_white"
+    },
+    {
+      "id": "w_sup_div_banho_soc_2",
+      "type": "solid",
+      "start": [13.5, 7.0], "end": [16.0, 7.0], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.15, "material": "plaster_white"
+    },
+    {
+      "id": "w_sup_guarda_corpo_escada",
+      "type": "half_wall",
+      "start": [6.2, 4.0], "end": [9.8, 4.0], "elevation": 3.0,
+      "height": 1.1, "thickness": 0.1, "material": "tempered_glass"
+    },
+    {
+      "id": "w_sup_guarda_corpo_mezanino_1",
+      "type": "half_wall",
+      "start": [10.0, 7.0], "end": [13.5, 7.0], "elevation": 3.0,
+      "height": 1.1, "thickness": 0.1, "material": "tempered_glass"
+    },
+    {
+      "id": "w_sup_guarda_corpo_mezanino_2",
+      "type": "half_wall",
+      "start": [10.0, 7.0], "end": [10.0, 12.0], "elevation": 3.0,
+      "height": 1.1, "thickness": 0.1, "material": "tempered_glass"
+    }
+  ],
+  "stairs": [
+    {
+      "id": "stair_garagem_para_terreo",
+      "type": "straight",
+      "start": [3.5, 5.1], "end": [6.0, 5.1],
+      "width": 1.8, "start_elevation": -1.2, "end_elevation": 0.0,
+      "steps": 7, "material": "concrete_exposed"
+    },
+    {
+      "id": "stair_principal_lance_1",
+      "type": "straight",
+      "start": [7.0, 4.2], "end": [7.0, 6.9],
+      "width": 1.2, "start_elevation": 0.0, "end_elevation": 1.5,
+      "steps": 9, "material": "wood_oak"
+    },
+    {
+      "id": "stair_principal_patamar",
+      "type": "landing",
+      "polygon": [[6.35, 6.9], [9.65, 6.9], [9.65, 8.15], [6.35, 8.15]],
+      "elevation": 1.5, "thickness": 0.15, "material": "wood_oak"
+    },
+    {
+      "id": "stair_principal_lance_2",
+      "type": "straight",
+      "start": [9.0, 6.9], "end": [9.0, 4.2],
+      "width": 1.2, "start_elevation": 1.5, "end_elevation": 3.0,
+      "steps": 9, "material": "wood_oak"
+    },
+    {
+      "id": "stair_varanda_para_deck_baixo",
+      "type": "straight",
+      "start": [6.0, 12.75], "end": [5.4, 12.75],
+      "width": 1.5, "start_elevation": 0.0, "end_elevation": -0.3,
+      "steps": 2, "material": "wood_deck"
+    }
+  ]
+}

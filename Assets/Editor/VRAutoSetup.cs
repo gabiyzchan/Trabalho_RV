@@ -8,6 +8,7 @@ using UnityEditor.Build;
 using UnityEditor.Events;
 using UnityEngine;
 using UnityEngine.UI;
+using Planta;
 
 /// <summary>
 /// Script de Editor para automatizar a configuração do Meta Quest e montar a cena VR inicial.
@@ -678,12 +679,24 @@ public static class VRAutoSetup
 
     private static void SetupFloor()
     {
-        if (GameObject.Find("Piso_Ambiente") != null) return;
+        GameObject floor = GameObject.Find("Piso_Ambiente");
+        if (floor != null)
+        {
+            floor.transform.localScale = new Vector3(10f, 1f, 10f); // 30m x 30m
+            if (floor.GetComponent<PlantaPlacementSurface>() == null)
+            {
+                floor.AddComponent<PlantaPlacementSurface>();
+            }
+            EditorUtility.SetDirty(floor);
+            Debug.Log("[Trabalho RV] Piso_Ambiente ampliado para 30m x 30m.");
+            return;
+        }
 
-        GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
         floor.name = "Piso_Ambiente";
         floor.transform.position = Vector3.zero;
-        floor.transform.localScale = new Vector3(1.5f, 1f, 1.5f); // 15m x 15m
+        floor.transform.localScale = new Vector3(3f, 1f, 3f); // 30m x 30m
+        floor.AddComponent<PlantaPlacementSurface>();
 
         Type teleportAreaType = FindType("UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationArea");
         if (teleportAreaType != null)

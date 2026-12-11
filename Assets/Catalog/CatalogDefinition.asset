@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d01cb301ea692c46ac32c65e54d9b4f, type: 3}
+  m_Name: CatalogDefinition
+  m_EditorClassIdentifier: Assembly-CSharp::Catalog.CatalogDefinition
+  furniture:
+  - id: chair
+    displayName: Cadeira de Jantar
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 4612877246786833491, guid: 2f6997a7493b67243bd81e57d482f344, type: 3}
+  - id: bed
+    displayName: Cama
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 8056524371485402689, guid: b616dc166359766448043819a4daca4d, type: 3}
+  blueprints:
+  - id: planta_teste
+    displayName: Planta de Teste
+    previewSprite: {fileID: 0}
+    jsonAsset: {fileID: 0}
+    jsonPath: Assets/StreamingAssets/planta_teste.json
+  - id: casa_moderna_duplex_vr
+    displayName: Casa Moderna Duplex VR
+    previewSprite: {fileID: 0}
+    jsonAsset: {fileID: 0}
+    jsonPath: Assets/StreamingAssets/casa_moderna_duplex_vr.json
+  - id: villa_contemporanea_3_niveis
+    displayName: Villa Contemporânea 3 Níveis
+    previewSprite: {fileID: 0}
+    jsonAsset: {fileID: 0}
+    jsonPath: Assets/StreamingAssets/villa_contemporanea_3_niveis.json
+  - id: mansao_contemporanea_3_niveis
+    displayName: Mansão Contemporânea 3 Níveis
+    previewSprite: {fileID: 0}
+    jsonAsset: {fileID: 0}
+    jsonPath: Assets/StreamingAssets/mansao_contemporanea_3_niveis.json

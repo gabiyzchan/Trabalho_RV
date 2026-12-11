@@ -1,0 +1,321 @@
+{
+  "project_info": {
+    "name": "Villa_Contemporanea_3_Niveis_VR",
+    "unit": "meters",
+    "default_wall_height": 2.8,
+    "default_wall_thickness": 0.15
+  },
+  "player_spawn": {
+    "position": [2.0, 1.6, 2.0],
+    "rotation_y": 0.0
+  },
+  "floors": [
+    {
+      "id": "ground_floor",
+      "type": "floor",
+      "polygon": [[0.0, 0.0], [12.0, 0.0], [12.0, 10.0], [0.0, 10.0]],
+      "elevation": 0.0,
+      "thickness": 0.2,
+      "material": "porcelain_concrete"
+    },
+    {
+      "id": "external_deck",
+      "type": "floor",
+      "polygon": [[0.0, 10.0], [12.0, 10.0], [12.0, 13.0], [0.0, 13.0]],
+      "elevation": -0.05,
+      "thickness": 0.15,
+      "material": "wood_deck"
+    },
+    {
+      "id": "upper_floor",
+      "type": "floor",
+      "polygon": [[0.0, 0.0], [12.0, 0.0], [12.0, 10.0], [0.0, 10.0]],
+      "elevation": 3.0,
+      "thickness": 0.2,
+      "material": "wood_parquet"
+    },
+    {
+      "id": "upper_stair_void",
+      "type": "void",
+      "polygon": [[1.0, 4.0], [4.5, 4.0], [4.5, 8.5], [1.0, 8.5]],
+      "elevation": 3.0
+    },
+    {
+      "id": "third_floor",
+      "type": "floor",
+      "polygon": [[0.0, 0.0], [12.0, 0.0], [12.0, 10.0], [0.0, 10.0]],
+      "elevation": 6.0,
+      "thickness": 0.2,
+      "material": "wood_oak"
+    },
+    {
+      "id": "third_stair_void",
+      "type": "void",
+      "polygon": [[6.0, 4.0], [9.5, 4.0], [9.5, 8.5], [6.0, 8.5]],
+      "elevation": 6.0
+    },
+    {
+      "id": "roof_ceiling",
+      "type": "ceiling",
+      "polygon": [[0.0, 0.0], [12.0, 0.0], [12.0, 10.0], [0.0, 10.0]],
+      "elevation": 8.8,
+      "thickness": 0.2,
+      "material": "plaster_white"
+    }
+  ],
+  "walls": [
+    {
+      "id": "g_front_entry",
+      "type": "door",
+      "start": [0.0, 0.0], "end": [6.0, 0.0], "elevation": 0.0,
+      "height": 2.8, "thickness": 0.2,
+      "opening_width": 1.4, "opening_height": 2.4, "offset": 2.0,
+      "material": "concrete_exposed"
+    },
+    {
+      "id": "g_front_window",
+      "type": "window",
+      "start": [6.0, 0.0], "end": [12.0, 0.0], "elevation": 0.0,
+      "height": 2.8, "thickness": 0.2,
+      "opening_width": 3.0, "opening_height": 1.2, "sill_height": 1.0, "offset": 1.0,
+      "material": "plaster_white"
+    },
+    {
+      "id": "g_right_window",
+      "type": "window",
+      "start": [12.0, 0.0], "end": [12.0, 10.0], "elevation": 0.0,
+      "height": 2.8, "thickness": 0.2,
+      "opening_width": 3.0, "opening_height": 1.3, "sill_height": 0.9, "offset": 3.0,
+      "material": "plaster_white"
+    },
+    {
+      "id": "g_back_glass",
+      "type": "glass_wall",
+      "start": [12.0, 10.0], "end": [7.0, 10.0], "elevation": 0.0,
+      "height": 2.8, "thickness": 0.1, "opacity": 0.25,
+      "material": "clear_glass"
+    },
+    {
+      "id": "g_back_deck_door",
+      "type": "door",
+      "start": [7.0, 10.0], "end": [0.0, 10.0], "elevation": 0.0,
+      "height": 2.8, "thickness": 0.2,
+      "opening_width": 2.2, "opening_height": 2.3, "offset": 1.0,
+      "material": "plaster_white"
+    },
+    {
+      "id": "g_left_wall",
+      "type": "solid",
+      "start": [0.0, 10.0], "end": [0.0, 0.0], "elevation": 0.0,
+      "height": 2.8, "thickness": 0.2, "material": "plaster_white"
+    },
+    {
+      "id": "g_kitchen_island",
+      "type": "half_wall",
+      "start": [7.0, 3.5], "end": [10.5, 3.5], "elevation": 0.0,
+      "height": 1.05, "thickness": 0.6, "material": "granite_black"
+    },
+    {
+      "id": "g_office_wall",
+      "type": "solid",
+      "start": [7.0, 5.8], "end": [7.0, 9.0], "elevation": 0.0,
+      "height": 2.8, "thickness": 0.15, "material": "plaster_white"
+    },
+    {
+      "id": "g_office_door",
+      "type": "door",
+      "start": [7.0, 5.8], "end": [9.0, 5.8], "elevation": 0.0,
+      "height": 2.8, "thickness": 0.15,
+      "opening_width": 0.85, "opening_height": 2.1, "offset": 0.3,
+      "material": "plaster_white"
+    },
+    {
+      "id": "g_column_living",
+      "type": "column",
+      "position": [5.5, 5.0], "elevation": 0.0,
+      "width": 0.35, "depth": 0.35, "height": 3.0,
+      "material": "concrete_exposed"
+    },
+    {
+      "id": "g_column_deck_left",
+      "type": "column",
+      "position": [0.2, 12.7], "elevation": -0.05,
+      "width": 0.3, "depth": 0.3, "height": 2.85,
+      "material": "concrete_exposed"
+    },
+    {
+      "id": "g_column_deck_right",
+      "type": "column",
+      "position": [11.8, 12.7], "elevation": -0.05,
+      "width": 0.3, "depth": 0.3, "height": 2.85,
+      "material": "concrete_exposed"
+    },
+    {
+      "id": "u_front_suite_window",
+      "type": "window",
+      "start": [0.0, 0.0], "end": [6.0, 0.0], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.2,
+      "opening_width": 2.8, "opening_height": 1.3, "sill_height": 0.9, "offset": 1.2,
+      "material": "plaster_white"
+    },
+    {
+      "id": "u_front_bedroom_window",
+      "type": "window",
+      "start": [6.0, 0.0], "end": [12.0, 0.0], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.2,
+      "opening_width": 2.5, "opening_height": 1.2, "sill_height": 1.0, "offset": 2.0,
+      "material": "plaster_white"
+    },
+    {
+      "id": "u_right_glass",
+      "type": "glass_wall",
+      "start": [12.0, 0.0], "end": [12.0, 10.0], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.1, "opacity": 0.25,
+      "material": "clear_glass"
+    },
+    {
+      "id": "u_back_balcony_glass",
+      "type": "glass_wall",
+      "start": [12.0, 10.0], "end": [6.0, 10.0], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.1, "opacity": 0.25,
+      "material": "clear_glass"
+    },
+    {
+      "id": "u_back_balcony_halfwall",
+      "type": "half_wall",
+      "start": [6.0, 10.0], "end": [0.0, 10.0], "elevation": 3.0,
+      "height": 1.1, "thickness": 0.15, "material": "tempered_glass"
+    },
+    {
+      "id": "u_left_wall",
+      "type": "solid",
+      "start": [0.0, 10.0], "end": [0.0, 0.0], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.2, "material": "plaster_white"
+    },
+    {
+      "id": "u_suite_divider",
+      "type": "door",
+      "start": [0.0, 3.5], "end": [4.5, 3.5], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.15,
+      "opening_width": 0.9, "opening_height": 2.1, "offset": 2.0,
+      "material": "plaster_white"
+    },
+    {
+      "id": "u_bedroom_divider",
+      "type": "solid",
+      "start": [7.0, 0.0], "end": [7.0, 3.5], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.15, "material": "plaster_white"
+    },
+    {
+      "id": "u_bedroom_door",
+      "type": "door",
+      "start": [7.0, 3.5], "end": [10.5, 3.5], "elevation": 3.0,
+      "height": 2.8, "thickness": 0.15,
+      "opening_width": 0.85, "opening_height": 2.1, "offset": 1.0,
+      "material": "plaster_white"
+    },
+    {
+      "id": "u_column_balcony_left",
+      "type": "column",
+      "position": [0.2, 12.7], "elevation": 3.0,
+      "width": 0.3, "depth": 0.3, "height": 2.8,
+      "material": "concrete_exposed"
+    },
+    {
+      "id": "u_column_balcony_right",
+      "type": "column",
+      "position": [11.8, 12.7], "elevation": 3.0,
+      "width": 0.3, "depth": 0.3, "height": 2.8,
+      "material": "concrete_exposed"
+    },
+    {
+      "id": "t_front_glass",
+      "type": "glass_wall",
+      "start": [0.0, 0.0], "end": [12.0, 0.0], "elevation": 6.0,
+      "height": 2.8, "thickness": 0.1, "opacity": 0.25,
+      "material": "clear_glass"
+    },
+    {
+      "id": "t_right_wall",
+      "type": "solid",
+      "start": [12.0, 0.0], "end": [12.0, 10.0], "elevation": 6.0,
+      "height": 2.8, "thickness": 0.2, "material": "plaster_white"
+    },
+    {
+      "id": "t_back_window",
+      "type": "window",
+      "start": [12.0, 10.0], "end": [0.0, 10.0], "elevation": 6.0,
+      "height": 2.8, "thickness": 0.2,
+      "opening_width": 4.0, "opening_height": 1.4, "sill_height": 0.9, "offset": 3.0,
+      "material": "plaster_white"
+    },
+    {
+      "id": "t_left_wall",
+      "type": "solid",
+      "start": [0.0, 10.0], "end": [0.0, 0.0], "elevation": 6.0,
+      "height": 2.8, "thickness": 0.2, "material": "plaster_white"
+    },
+    {
+      "id": "t_rooftop_halfwall",
+      "type": "half_wall",
+      "start": [2.0, 2.0], "end": [10.0, 2.0], "elevation": 6.0,
+      "height": 1.1, "thickness": 0.15, "material": "granite_black"
+    },
+    {
+      "id": "t_column_center",
+      "type": "column",
+      "position": [6.0, 5.0], "elevation": 6.0,
+      "width": 0.35, "depth": 0.35, "height": 2.8,
+      "material": "concrete_exposed"
+    }
+  ],
+  "stairs": [
+    {
+      "id": "ground_stair_lance_1",
+      "type": "straight",
+      "start": [2.0, 2.0], "end": [2.0, 4.8],
+      "width": 1.1, "start_elevation": 0.0, "end_elevation": 1.5,
+      "steps": 8, "material": "wood_oak"
+    },
+    {
+      "id": "ground_stair_landing",
+      "type": "landing",
+      "polygon": [[1.4, 4.5], [4.2, 4.5], [4.2, 5.8], [1.4, 5.8]],
+      "elevation": 1.5, "thickness": 0.15, "material": "wood_oak"
+    },
+    {
+      "id": "ground_stair_lance_2",
+      "type": "straight",
+      "start": [3.5, 5.5], "end": [3.5, 2.8],
+      "width": 1.1, "start_elevation": 1.5, "end_elevation": 3.2,
+      "steps": 9, "material": "wood_oak"
+    },
+    {
+      "id": "upper_stair_lance_1",
+      "type": "straight",
+      "start": [7.0, 2.0], "end": [7.0, 4.8],
+      "width": 1.1, "start_elevation": 3.2, "end_elevation": 4.6,
+      "steps": 8, "material": "wood_oak"
+    },
+    {
+      "id": "upper_stair_landing",
+      "type": "landing",
+      "polygon": [[6.4, 4.5], [9.2, 4.5], [9.2, 5.8], [6.4, 5.8]],
+      "elevation": 4.6, "thickness": 0.15, "material": "wood_oak"
+    },
+    {
+      "id": "upper_stair_lance_2",
+      "type": "straight",
+      "start": [8.5, 5.5], "end": [8.5, 2.8],
+      "width": 1.1, "start_elevation": 4.6, "end_elevation": 6.2,
+      "steps": 9, "material": "wood_oak"
+    },
+    {
+      "id": "deck_access_ramp",
+      "type": "ramp",
+      "start": [10.0, 10.0], "end": [10.0, 12.0],
+      "width": 1.8, "start_elevation": 0.0, "end_elevation": -0.05,
+      "material": "wood_deck"
+    }
+  ]
+}

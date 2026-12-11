@@ -1,0 +1,574 @@
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace Catalog
+{
+    /// <summary>
+    /// Controlador do menu VR. Pode usar referências de um prefab de UI existente
+    /// ou criar uma interface funcional automaticamente em runtime.
+    /// </summary>
+    [RequireComponent(typeof(CatalogMenuInput))]
+    public class CatalogMenuController : MonoBehaviour
+    {
+        [Header("Catálogo")]
+        public CatalogDefinition catalog;
+        public bool autoCreateInterface = true;
+
+        [Header("Âncora do Canvas automático")]
+        public Transform cameraTransform;
+        public Vector3 menuLocalPosition = new Vector3(-0.25f, -0.05f, 0.9f);
+        public float worldScale = 0.0015f;
+
+        [Header("Referências opcionais da UI")]
+        public GameObject menuRoot;
+        public GameObject toggleButtonObject;
+        public GameObject furniturePanel;
+        public GameObject blueprintsPanel;
+        public Transform furnitureContent;
+        public Transform blueprintsContent;
+        public Button closeButton;
+        public Button furnitureTabButton;
+        public Button blueprintsTabButton;
+        public Button confirmButton;
+        public Button cancelButton;
+        public TMP_Text feedbackText;
+
+        [Header("Controladores")]
+        public FurniturePlacementController furniturePlacement;
+        public BlueprintPlacementController blueprintPlacement;
+        public BlueprintRuntimeController blueprintRuntime;
+        public CatalogPlacementRay placementRay;
+
+        [Header("Feedback")]
+        public float feedbackDuration = 2.5f;
+
+        private bool _menuOpen;
+        private bool _menuHiddenForPlacement;
+        private float _feedbackVisibleUntil;
+        private TMP_Text _feedbackText;
+        private Sprite _roundedSprite;
+
+        public bool IsOpen => _menuOpen;
+
+        private void Awake()
+        {
+            EnsureEventSystem();
+            EnsureControllers();
+
+            if (autoCreateInterface && menuRoot == null)
+            {
+                BuildRuntimeInterface();
+            }
+
+            WireUiEvents();
+            PopulateCatalog();
+            SetPlacementControlsVisible(false);
+            SetMenuVisible(false);
+        }
+
+        private void Update()
+        {
+            if (_feedbackText != null && _feedbackText.gameObject.activeSelf && Time.time > _feedbackVisibleUntil)
+            {
+                _feedbackText.gameObject.SetActive(false);
+            }
+        }
+
+        public void ToggleMenu()
+        {
+            if (_menuOpen) CloseMenu();
+            else OpenMenu();
+        }
+
+        public void OpenMenu()
+        {
+            _menuOpen = true;
+            SetMenuVisible(true);
+        }
+
+        public void CloseMenu()
+        {
+            _menuHiddenForPlacement = false;
+            furniturePlacement?.CancelDrag();
+            blueprintPlacement?.CancelPlacement(false);
+            _menuOpen = false;
+            SetMenuVisible(false);
+        }
+
+        public void SelectFurnitureTab()
+        {
+            if (furniturePanel != null) furniturePanel.SetActive(true);
+            if (blueprintsPanel != null) blueprintsPanel.SetActive(false);
+        }
+
+        public void SelectBlueprintsTab()
+        {
+            if (furniturePanel != null) furniturePanel.SetActive(false);
+            if (blueprintsPanel != null) blueprintsPanel.SetActive(true);
+        }
+
+        public void BeginFurnitureDrag(FurnitureCatalogEntry entry)
+        {
+            if (!_menuOpen) OpenMenu();
+            furniturePlacement?.BeginDrag(entry);
+            if (furniturePlacement != null && furniturePlacement.IsDragging)
+            {
+                SuspendMenuForPlacement();
+            }
+        }
+
+        public void EndFurnitureDrag()
+        {
+            furniturePlacement?.EndDrag();
+        }
+
+        public void CancelFurnitureDrag()
+        {
+            furniturePlacement?.CancelDrag();
+        }
+
+        public void BeginBlueprintPlacement(BlueprintCatalogEntry entry)
+        {
+            if (!_menuOpen) OpenMenu();
+            blueprintPlacement?.BeginPlacement(entry);
+            if (blueprintPlacement != null && blueprintPlacement.IsPlacing)
+            {
+                SuspendMenuForPlacement();
+            }
+        }
+
+        public void EndBlueprintPlacement()
+        {
+            blueprintPlacement?.EndPlacement();
+        }
+
+        public void ConfirmBlueprintPlacement()
+        {
+            blueprintPlacement?.ConfirmPlacement();
+        }
+
+        public void CancelBlueprintPlacement()
+        {
+            blueprintPlacement?.CancelPlacement(true);
+        }
+
+        public void SuspendMenuForPlacement()
+        {
+            _menuHiddenForPlacement = true;
+            _menuOpen = false;
+            SetMenuVisible(false);
+        }
+
+        public void RestoreMenuAfterPlacement()
+        {
+            if (!_menuHiddenForPlacement) return;
+            _menuHiddenForPlacement = false;
+            OpenMenu();
+        }
+
+        public void SetPlacementControlsVisible(bool visible)
+        {
+            if (confirmButton != null) confirmButton.gameObject.SetActive(visible);
+            if (cancelButton != null) cancelButton.gameObject.SetActive(visible);
+        }
+
+        public void ShowFeedback(string message)
+        {
+            if (_feedbackText == null) _feedbackText = feedbackText;
+            if (_feedbackText == null) return;
+
+            _feedbackText.text = message;
+            _feedbackText.gameObject.SetActive(true);
+            _feedbackVisibleUntil = Time.time + feedbackDuration;
+        }
+
+        private void EnsureControllers()
+        {
+            if (placementRay == null) placementRay = GetComponent<CatalogPlacementRay>();
+            if (placementRay == null) placementRay = gameObject.AddComponent<CatalogPlacementRay>();
+
+            if (furniturePlacement == null) furniturePlacement = GetComponent<FurniturePlacementController>();
+            if (furniturePlacement == null) furniturePlacement = gameObject.AddComponent<FurniturePlacementController>();
+            furniturePlacement.menu = this;
+            furniturePlacement.placementRay = placementRay;
+
+            if (blueprintPlacement == null) blueprintPlacement = GetComponent<BlueprintPlacementController>();
+            if (blueprintPlacement == null) blueprintPlacement = gameObject.AddComponent<BlueprintPlacementController>();
+            blueprintPlacement.menu = this;
+            blueprintPlacement.placementRay = placementRay;
+
+            if (blueprintRuntime == null) blueprintRuntime = GetComponent<BlueprintRuntimeController>();
+            if (blueprintRuntime == null) blueprintRuntime = gameObject.AddComponent<BlueprintRuntimeController>();
+            blueprintPlacement.runtimeController = blueprintRuntime;
+        }
+
+        private void WireUiEvents()
+        {
+            if (closeButton != null) closeButton.onClick.AddListener(CloseMenu);
+            if (furnitureTabButton != null) furnitureTabButton.onClick.AddListener(SelectFurnitureTab);
+            if (blueprintsTabButton != null) blueprintsTabButton.onClick.AddListener(SelectBlueprintsTab);
+            if (confirmButton != null) confirmButton.onClick.AddListener(ConfirmBlueprintPlacement);
+            if (cancelButton != null) cancelButton.onClick.AddListener(CancelBlueprintPlacement);
+
+            if (_feedbackText == null) _feedbackText = feedbackText;
+            SelectFurnitureTab();
+        }
+
+        private void PopulateCatalog()
+        {
+            ClearContent(furnitureContent);
+            ClearContent(blueprintsContent);
+
+            if (catalog == null)
+            {
+                ShowFeedback("Nenhum catálogo foi configurado.");
+                return;
+            }
+
+            if (catalog.furniture != null)
+            {
+                foreach (var entry in catalog.furniture)
+                {
+                    if (entry == null) continue;
+                    CreateFurnitureCard(entry);
+                }
+            }
+
+            if (catalog.blueprints != null)
+            {
+                foreach (var entry in catalog.blueprints)
+                {
+                    if (entry == null) continue;
+                    CreateBlueprintCard(entry);
+                }
+            }
+        }
+
+        private void CreateFurnitureCard(FurnitureCatalogEntry entry)
+        {
+            if (furnitureContent == null) return;
+
+            GameObject card = CreateCardRoot("Furniture_" + SafeName(entry.displayName), furnitureContent);
+            FurnitureCatalogItem item = card.AddComponent<FurnitureCatalogItem>();
+            item.previewImage = CreateCardImage(card.transform, entry.previewSprite);
+            item.titleText = CreateCardText(card.transform, entry.displayName);
+            item.Bind(entry, this);
+        }
+
+        private void CreateBlueprintCard(BlueprintCatalogEntry entry)
+        {
+            if (blueprintsContent == null) return;
+
+            GameObject card = CreateCardRoot("Blueprint_" + SafeName(entry.displayName), blueprintsContent);
+            BlueprintCatalogItem item = card.AddComponent<BlueprintCatalogItem>();
+            item.previewImage = CreateCardImage(card.transform, entry.previewSprite);
+            item.titleText = CreateCardText(card.transform, entry.displayName);
+            item.Bind(entry, this);
+        }
+
+        private void BuildRuntimeInterface()
+        {
+            Camera camera = cameraTransform != null ? cameraTransform.GetComponent<Camera>() : Camera.main;
+            Transform cameraParent = cameraTransform != null ? cameraTransform : camera != null ? camera.transform : null;
+
+            GameObject canvasObject = new GameObject("CatalogCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvasObject.transform.SetParent(cameraParent, false);
+            // Versões anteriores usavam x negativo demais e deixavam o painel fora do campo de visão.
+            // Corrige automaticamente o valor antigo serializado no objeto da cena.
+            Vector3 visiblePosition = menuLocalPosition;
+            if (visiblePosition.x > -0.18f || visiblePosition.x < -0.35f)
+            {
+                visiblePosition = new Vector3(-0.25f, -0.05f, 0.9f);
+                menuLocalPosition = visiblePosition;
+            }
+            canvasObject.transform.localPosition = visiblePosition;
+            canvasObject.transform.localRotation = Quaternion.identity;
+            canvasObject.transform.localScale = Vector3.one * worldScale;
+
+            Canvas canvas = canvasObject.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvas.worldCamera = camera;
+            RectTransform canvasRect = canvasObject.GetComponent<RectTransform>();
+            canvasRect.sizeDelta = new Vector2(1000f, 700f);
+
+            CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
+            scaler.dynamicPixelsPerUnit = 20f;
+            AddComponentByType(canvasObject, "UnityEngine.XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster");
+            _roundedSprite = CreateRoundedSprite();
+
+            toggleButtonObject = CreateButton(canvasObject.transform, "OpenCatalog", "CATÁLOGO", new Vector2(125f, 60f));
+            SetAnchors(toggleButtonObject.GetComponent<RectTransform>(), new Vector2(0.03f, 0.055f), new Vector2(0.03f, 0.055f), new Vector2(125f, 60f), Vector2.zero);
+            toggleButtonObject.GetComponent<Button>().onClick.AddListener(ToggleMenu);
+
+            menuRoot = CreatePanel(canvasObject.transform, "CatalogWindow", new Color(0.04f, 0.055f, 0.08f, 0.96f));
+            SetAnchors(menuRoot.GetComponent<RectTransform>(), new Vector2(0.02f, 0.08f), new Vector2(0.58f, 0.94f), Vector2.zero, Vector2.zero);
+
+            GameObject header = CreateUiObject("Header", menuRoot.transform);
+            SetAnchors(header.GetComponent<RectTransform>(), new Vector2(0f, 0.89f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
+            CreateText(header.transform, "Catálogo", 30, TextAlignmentOptions.Left, new Vector2(0.05f, 0.2f), new Vector2(0.7f, 0.8f));
+            closeButton = CreateButton(header.transform, "Close", "X", new Vector2(60f, 60f)).GetComponent<Button>();
+            SetAnchors(closeButton.GetComponent<RectTransform>(), new Vector2(0.88f, 0.15f), new Vector2(0.98f, 0.85f), Vector2.zero, Vector2.zero);
+
+            GameObject tabs = CreateUiObject("Tabs", menuRoot.transform);
+            SetAnchors(tabs.GetComponent<RectTransform>(), new Vector2(0f, 0.79f), new Vector2(1f, 0.89f), Vector2.zero, Vector2.zero);
+            furnitureTabButton = CreateButton(tabs.transform, "FurnitureTab", "FURNITURE", new Vector2(180f, 55f)).GetComponent<Button>();
+            blueprintsTabButton = CreateButton(tabs.transform, "BlueprintsTab", "BLUEPRINTS", new Vector2(180f, 55f)).GetComponent<Button>();
+            SetAnchors(furnitureTabButton.GetComponent<RectTransform>(), new Vector2(0.03f, 0.1f), new Vector2(0.48f, 0.9f), Vector2.zero, Vector2.zero);
+            SetAnchors(blueprintsTabButton.GetComponent<RectTransform>(), new Vector2(0.52f, 0.1f), new Vector2(0.97f, 0.9f), Vector2.zero, Vector2.zero);
+
+            furniturePanel = CreatePanel(menuRoot.transform, "FurniturePanel", new Color(0.08f, 0.1f, 0.14f, 0.8f));
+            blueprintsPanel = CreatePanel(menuRoot.transform, "BlueprintsPanel", new Color(0.08f, 0.1f, 0.14f, 0.8f));
+            SetAnchors(furniturePanel.GetComponent<RectTransform>(), new Vector2(0.03f, 0.18f), new Vector2(0.97f, 0.78f), Vector2.zero, Vector2.zero);
+            SetAnchors(blueprintsPanel.GetComponent<RectTransform>(), new Vector2(0.03f, 0.18f), new Vector2(0.97f, 0.78f), Vector2.zero, Vector2.zero);
+
+            furnitureContent = CreateContent(furniturePanel.transform, "FurnitureContent");
+            blueprintsContent = CreateContent(blueprintsPanel.transform, "BlueprintsContent");
+
+            feedbackText = CreateText(menuRoot.transform, "", 22, TextAlignmentOptions.Center, new Vector2(0.05f, 0.13f), new Vector2(0.95f, 0.21f));
+            feedbackText.gameObject.SetActive(false);
+            _feedbackText = feedbackText;
+
+            confirmButton = CreateButton(menuRoot.transform, "ConfirmPlacement", "CONFIRMAR", new Vector2(160f, 55f)).GetComponent<Button>();
+            cancelButton = CreateButton(menuRoot.transform, "CancelPlacement", "CANCELAR", new Vector2(160f, 55f)).GetComponent<Button>();
+            SetAnchors(confirmButton.GetComponent<RectTransform>(), new Vector2(0.05f, 0.03f), new Vector2(0.47f, 0.12f), Vector2.zero, Vector2.zero);
+            SetAnchors(cancelButton.GetComponent<RectTransform>(), new Vector2(0.53f, 0.03f), new Vector2(0.95f, 0.12f), Vector2.zero, Vector2.zero);
+
+            SelectFurnitureTab();
+        }
+
+        private void SetMenuVisible(bool visible)
+        {
+            if (menuRoot != null) menuRoot.SetActive(visible);
+            if (toggleButtonObject != null) toggleButtonObject.SetActive(true);
+        }
+
+        private static void ClearContent(Transform content)
+        {
+            if (content == null) return;
+            for (int i = content.childCount - 1; i >= 0; i--)
+            {
+                GameObject child = content.GetChild(i).gameObject;
+                if (Application.isPlaying) UnityEngine.Object.Destroy(child);
+                else UnityEngine.Object.DestroyImmediate(child);
+            }
+        }
+
+        private GameObject CreateCardRoot(string name, Transform parent)
+        {
+            GameObject root = CreateUiObject(name, parent);
+            Image background = root.AddComponent<Image>();
+            background.color = new Color(0.13f, 0.16f, 0.21f, 1f);
+            if (_roundedSprite != null)
+            {
+                background.sprite = _roundedSprite;
+                background.type = Image.Type.Sliced;
+            }
+            LayoutElement layout = root.AddComponent<LayoutElement>();
+            layout.minHeight = 150f;
+            layout.preferredHeight = 150f;
+            layout.preferredWidth = 300f;
+            return root;
+        }
+
+        private static Image CreateCardImage(Transform parent, Sprite sprite)
+        {
+            GameObject imageObject = CreateUiObject("Preview", parent);
+            Image image = imageObject.AddComponent<Image>();
+            image.sprite = sprite;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            SetAnchors(imageObject.GetComponent<RectTransform>(), new Vector2(0.04f, 0.12f), new Vector2(0.38f, 0.88f), Vector2.zero, Vector2.zero);
+            image.enabled = sprite != null;
+            return image;
+        }
+
+        private static TMP_Text CreateCardText(Transform parent, string text)
+        {
+            return CreateText(parent, text, 24, TextAlignmentOptions.Left, new Vector2(0.42f, 0.2f), new Vector2(0.95f, 0.8f));
+        }
+
+        private static Transform CreateContent(Transform parent, string name)
+        {
+            GameObject viewport = CreateUiObject(name + "Viewport", parent);
+            SetAnchors(viewport.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
+            viewport.AddComponent<RectMask2D>();
+
+            GameObject content = CreateUiObject(name, viewport.transform);
+            RectTransform contentRect = content.GetComponent<RectTransform>();
+            contentRect.anchorMin = new Vector2(0f, 1f);
+            contentRect.anchorMax = new Vector2(1f, 1f);
+            contentRect.pivot = new Vector2(0.5f, 1f);
+            contentRect.sizeDelta = new Vector2(0f, 0f);
+            VerticalLayoutGroup layout = content.AddComponent<VerticalLayoutGroup>();
+            layout.spacing = 8f;
+            layout.padding = new RectOffset(10, 10, 10, 10);
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+            ContentSizeFitter fitter = content.AddComponent<ContentSizeFitter>();
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            ScrollRect scroll = parent.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport = viewport.GetComponent<RectTransform>();
+            scroll.content = contentRect;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            return content.transform;
+        }
+
+        private GameObject CreatePanel(Transform parent, string name, Color color)
+        {
+            GameObject panel = CreateUiObject(name, parent);
+            Image image = panel.AddComponent<Image>();
+            image.color = color;
+            if (_roundedSprite != null)
+            {
+                image.sprite = _roundedSprite;
+                image.type = Image.Type.Sliced;
+            }
+            return panel;
+        }
+
+        private GameObject CreateButton(Transform parent, string name, string label, Vector2 size)
+        {
+            GameObject buttonObject = CreateUiObject(name, parent);
+            Image image = buttonObject.AddComponent<Image>();
+            image.color = new Color(0.18f, 0.28f, 0.4f, 1f);
+            if (_roundedSprite != null)
+            {
+                image.sprite = _roundedSprite;
+                image.type = Image.Type.Sliced;
+            }
+            Button button = buttonObject.AddComponent<Button>();
+            button.targetGraphic = image;
+            CreateText(buttonObject.transform, label, 22, TextAlignmentOptions.Center, Vector2.zero, Vector2.one);
+            buttonObject.GetComponent<RectTransform>().sizeDelta = size;
+            return buttonObject;
+        }
+
+        private static TMP_Text CreateText(Transform parent, string text, float fontSize, TextAlignmentOptions alignment, Vector2 anchorMin, Vector2 anchorMax)
+        {
+            GameObject textObject = CreateUiObject("Text", parent);
+            RectTransform rect = textObject.GetComponent<RectTransform>();
+            rect.anchorMin = anchorMin;
+            rect.anchorMax = anchorMax;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            TMP_Text label = textObject.AddComponent<TextMeshProUGUI>();
+            label.text = text;
+            label.fontSize = fontSize;
+            label.alignment = alignment;
+            label.color = Color.white;
+            label.raycastTarget = false;
+            return label;
+        }
+
+        private Sprite CreateRoundedSprite()
+        {
+            const int size = 64;
+            const int radius = 16;
+            Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            texture.name = "CatalogRoundedRectTexture";
+            texture.filterMode = FilterMode.Bilinear;
+            texture.wrapMode = TextureWrapMode.Clamp;
+
+            Color32[] pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    bool inside = (x >= radius && x < size - radius) || (y >= radius && y < size - radius);
+                    if (!inside)
+                    {
+                        Vector2 corner = new Vector2(x < radius ? radius : size - radius - 1,
+                            y < radius ? radius : size - radius - 1);
+                        inside = Vector2.Distance(new Vector2(x, y), corner) <= radius;
+                    }
+                    pixels[y * size + x] = inside ? new Color32(255, 255, 255, 255) : new Color32(255, 255, 255, 0);
+                }
+            }
+
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            texture.hideFlags = HideFlags.DontSave;
+
+            Sprite sprite = Sprite.Create(
+                texture,
+                new Rect(0f, 0f, size, size),
+                new Vector2(0.5f, 0.5f),
+                100f,
+                0u,
+                SpriteMeshType.FullRect,
+                new Vector4(radius, radius, radius, radius));
+            sprite.name = "CatalogRoundedRectSprite";
+            sprite.hideFlags = HideFlags.DontSave;
+            return sprite;
+        }
+
+        private static GameObject CreateUiObject(string name, Transform parent)
+        {
+            GameObject objectRoot = new GameObject(name, typeof(RectTransform));
+            objectRoot.transform.SetParent(parent, false);
+            return objectRoot;
+        }
+
+        private static void SetAnchors(RectTransform rect, Vector2 min, Vector2 max, Vector2 size, Vector2 position)
+        {
+            rect.anchorMin = min;
+            rect.anchorMax = max;
+            rect.offsetMin = position;
+            rect.offsetMax = position + size;
+        }
+
+        private static string SafeName(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return "Item";
+            return value.Replace(" ", "_").Replace("/", "_").Replace("\\", "_");
+        }
+
+        private static void EnsureEventSystem()
+        {
+            EventSystem eventSystem = UnityEngine.Object.FindFirstObjectByType<EventSystem>();
+            if (eventSystem == null)
+            {
+                GameObject eventObject = new GameObject("EventSystem", typeof(EventSystem));
+                eventSystem = eventObject.GetComponent<EventSystem>();
+            }
+
+            Type xrModuleType = FindType("UnityEngine.XR.Interaction.Toolkit.UI.XRUIInputModule");
+            if (xrModuleType != null)
+            {
+                if (eventSystem.GetComponent(xrModuleType) == null)
+                {
+                    eventSystem.gameObject.AddComponent(xrModuleType);
+                }
+
+                foreach (var module in eventSystem.GetComponents<BaseInputModule>())
+                {
+                    if (module != null && module.GetType() != xrModuleType)
+                    {
+                        UnityEngine.Object.Destroy(module);
+                    }
+                }
+            }
+        }
+
+        private static Component AddComponentByType(GameObject target, string fullTypeName)
+        {
+            Type type = FindType(fullTypeName);
+            return type != null ? target.AddComponent(type) : null;
+        }
+
+        private static Type FindType(string fullName)
+        {
+            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type type = assembly.GetType(fullName);
+                if (type != null) return type;
+            }
+            return null;
+        }
+    }
+}
