@@ -16,7 +16,7 @@ namespace Planta
         /// Cria um bloco (cubo) entre dois pontos no plano XZ, com espessura e altura.
         /// O bloco vai de baseY até baseY + height. Útil para paredes sólidas e segmentos.
         /// </summary>
-        public static GameObject CreateWallSegment(string name, Vector2 a, Vector2 b, float baseY, float height, float thickness, Material mat, Transform parent)
+        public static GameObject CreateWallSegment(string name, Vector2 a, Vector2 b, float baseY, float height, float thickness, Material mat, Transform parent, PlacementOrientationFlags surfaceOrientations = PlacementOrientationFlags.None, bool acceptsFurniture = true)
         {
             if (height <= 0f) return null;
 
@@ -36,8 +36,14 @@ namespace Planta
             go.transform.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0f, dir.z).normalized, Vector3.up);
             // Com LookRotation apontando +Z ao longo do comprimento: escala Z = comprimento, X = espessura.
             go.transform.localScale = new Vector3(thickness, height, length);
-
             ApplyMaterial(go, mat);
+            if (surfaceOrientations != PlacementOrientationFlags.None)
+            {
+                var surface = go.AddComponent<PlantaPlacementSurface>();
+                surface.supportedOrientations = surfaceOrientations;
+                surface.acceptsFurniture = acceptsFurniture;
+                surface.acceptsBlueprints = false;
+            }
             return go;
         }
 
@@ -45,7 +51,7 @@ namespace Planta
         /// Cria uma caixa (cubo) genérica centrada em 'center' com dimensões 'size'.
         /// Usado para colunas/pilares.
         /// </summary>
-        public static GameObject CreateBox(string name, Vector3 center, Vector3 size, Material mat, Transform parent)
+        public static GameObject CreateBox(string name, Vector3 center, Vector3 size, Material mat, Transform parent, PlacementOrientationFlags surfaceOrientations = PlacementOrientationFlags.None, bool acceptsFurniture = true)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
@@ -53,6 +59,13 @@ namespace Planta
             go.transform.position = center;
             go.transform.localScale = size;
             ApplyMaterial(go, mat);
+            if (surfaceOrientations != PlacementOrientationFlags.None)
+            {
+                var surface = go.AddComponent<PlantaPlacementSurface>();
+                surface.supportedOrientations = surfaceOrientations;
+                surface.acceptsFurniture = acceptsFurniture;
+                surface.acceptsBlueprints = false;
+            }
             return go;
         }
 
@@ -67,7 +80,7 @@ namespace Planta
         public static void CreateWallWithOpening(
             string baseName, Vector2 a, Vector2 b, float baseY, float wallHeight, float thickness,
             float openingStart, float openingWidth, float openingBottom, float openingHeight,
-            Material mat, Transform parent)
+            Material mat, Transform parent, PlacementOrientationFlags surfaceOrientations = PlacementOrientationFlags.None, bool acceptsFurniture = true)
         {
             Vector3 pa = new Vector3(a.x, 0f, a.y);
             Vector3 pb = new Vector3(b.x, 0f, b.y);
@@ -89,7 +102,7 @@ namespace Planta
             {
                 Vector2 segA = a;
                 Vector2 segB = a + dir * openingStart;
-                CreateWallSegment(baseName + "_left", segA, segB, baseY, wallHeight, thickness, mat, parent);
+                CreateWallSegment(baseName + "_left", segA, segB, baseY, wallHeight, thickness, mat, parent, surfaceOrientations, acceptsFurniture);
             }
 
             // Painel direito (do fim da abertura até o fim da parede)
@@ -97,7 +110,7 @@ namespace Planta
             {
                 Vector2 segA = a + dir * openingEnd;
                 Vector2 segB = b;
-                CreateWallSegment(baseName + "_right", segA, segB, baseY, wallHeight, thickness, mat, parent);
+                CreateWallSegment(baseName + "_right", segA, segB, baseY, wallHeight, thickness, mat, parent, surfaceOrientations, acceptsFurniture);
             }
 
             Vector2 openA = a + dir * openingStart;
@@ -106,14 +119,14 @@ namespace Planta
             // Peitoril (abaixo da abertura) — ex.: parte baixa de uma janela
             if (openingBottom > 0.001f)
             {
-                CreateWallSegment(baseName + "_sill", openA, openB, baseY, openingBottom, thickness, mat, parent);
+                CreateWallSegment(baseName + "_sill", openA, openB, baseY, openingBottom, thickness, mat, parent, surfaceOrientations, acceptsFurniture);
             }
 
             // Verga (acima da abertura) — fecha o trecho entre o topo da abertura e o teto
             if (openingTop < wallHeight - 0.001f)
             {
                 float lintelHeight = wallHeight - openingTop;
-                CreateWallSegment(baseName + "_lintel", openA, openB, baseY + openingTop, lintelHeight, thickness, mat, parent);
+                CreateWallSegment(baseName + "_lintel", openA, openB, baseY + openingTop, lintelHeight, thickness, mat, parent, surfaceOrientations, acceptsFurniture);
             }
         }
 

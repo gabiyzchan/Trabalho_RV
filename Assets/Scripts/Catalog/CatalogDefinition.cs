@@ -32,5 +32,6 @@ namespace Catalog
     {
         public FurnitureCatalogEntry[] furniture = Array.Empty<FurnitureCatalogEntry>();
         public BlueprintCatalogEntry[] blueprints = Array.Empty<BlueprintCatalogEntry>();
+        public StructureCatalogEntry[] structures = Array.Empty<StructureCatalogEntry>();
     }
 }

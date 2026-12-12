@@ -1,5 +1,13 @@
 # Plano Técnico: Edição Completa de Plantas em Runtime e Móveis em Superfícies (Chão, Blocos/Ilhas e Paredes)
 
+## Decisões confirmadas
+
+- `Undo/Redo` funcionará somente durante a sessão atual. Nenhum histórico será salvo no JSON.
+- A aba `Construir` usará estruturas fixas no catálogo. Antes de colocar uma estrutura, o usuário informará comprimento, largura e altura.
+- Cada estrutura exibirá uma prévia de contorno durante o arraste, com confirmação ao soltar o gatilho.
+- O sistema será preparado para móveis verticais, mesmo que os modelos de quadros, TVs, espelhos e arandelas ainda não estejam disponíveis.
+
+
 Este plano detalha as alterações necessárias no projeto **Trabalho_RV** (Unity 6000.6.11f1, Built-in Render Pipeline, OpenXR + XR Interaction Toolkit 3.7.0) para permitir que o jogador, durante a execução em VR:
 
 1. **Coloque, altere e delete todos os elementos da planta**: paredes (`solid`, `half_wall`, `glass_wall`), aberturas (`door`, `window`), pilares/blocos (`column` e blocos/ilhas), pisos/tetos/vãos (`floor`, `ceiling`, `void`) e escadas/rampas/patamares (`straight`, `ramp`, `landing`).

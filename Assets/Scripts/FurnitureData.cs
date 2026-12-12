@@ -1,4 +1,5 @@
 using UnityEngine;
+using Planta;
 
 /// <summary>
 /// Armazena a ficha técnica de um móvel ou objeto 3D do projeto.
@@ -22,6 +23,19 @@ public class FurnitureData : MonoBehaviour
     [TextArea(2, 4)]
     [Tooltip("Descrição, acabamento ou link de referência")]
     public string description = "Acabamento em madeira e tecido.";
+
+    [Header("Posicionamento em superfícies")]
+    [Tooltip("Faces onde este móvel pode ser colocado: Horizontal, Vertical ou Both")]
+    public PlacementOrientationFlags placementSurface = PlacementOrientationFlags.Horizontal;
+
+    [Tooltip("Folga em metros entre o móvel e a superfície")]
+    public float surfaceOffset = 0.004f;
+
+    [Tooltip("Eixo local do prefab que deve apontar para fora da parede")]
+    public Vector3 wallLocalForward = Vector3.forward;
+
+    [Tooltip("Permite girar livremente o móvel no plano de uma parede")]
+    public bool allowWallRollRotation = false;
 
     /// <summary>
     /// Abre o painel de informações na cena exibindo os dados deste móvel.

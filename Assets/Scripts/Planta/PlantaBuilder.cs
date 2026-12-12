@@ -51,13 +51,16 @@ namespace Planta
 
         private PlantaMaterialLibrary _materials;
         private Transform _root;
+        private PlantaEditableDocument _document;
 
         public Transform GeneratedRoot => _root;
+        public PlantaEditableDocument EditableDocument => _document;
 
         public void ClearGenerated()
         {
             ClearPrevious();
             _root = null;
+            _document = null;
         }
 
         private void Awake()
@@ -128,6 +131,10 @@ namespace Planta
             EnsureCollisionBody();
             RefreshGeneratedPhysics();
             ConfigurePlayerCollision();
+
+            _document = _root.GetComponent<PlantaEditableDocument>();
+            if (_document == null) _document = _root.gameObject.AddComponent<PlantaEditableDocument>();
+            _document.Initialize(data);
 
             Debug.Log($"[PlantaBuilder] Planta '{(data.project_info != null ? data.project_info.name : "?")}' gerada: " +
                       $"{walls} paredes, {floors} pisos/tetos, {stairs} escadas/rampas.");
@@ -238,19 +245,19 @@ namespace Planta
                 {
                     case "solid":
                         PlantaGeometry.CreateWallSegment(WallName(w), w.StartXZ(), w.EndXZ(), w.elevation, w.height, w.thickness,
-                            _materials.Resolve(w.material), group);
+                            _materials.Resolve(w.material), group, WallSurfaceFlags(w), true);
                         count++;
                         break;
 
                     case "half_wall":
                         PlantaGeometry.CreateWallSegment(WallName(w), w.StartXZ(), w.EndXZ(), w.elevation, w.height, w.thickness,
-                            _materials.Resolve(w.material), group);
+                            _materials.Resolve(w.material), group, WallSurfaceFlags(w), true);
                         count++;
                         break;
 
                     case "glass_wall":
                         PlantaGeometry.CreateWallSegment(WallName(w), w.StartXZ(), w.EndXZ(), w.elevation, w.height, w.thickness,
-                            _materials.ResolveGlass(w.opacity), group);
+                            _materials.ResolveGlass(w.opacity), group, WallSurfaceFlags(w), false);
                         count++;
                         break;
 
@@ -258,7 +265,7 @@ namespace Planta
                         // Abertura começa no chão (bottom = 0).
                         PlantaGeometry.CreateWallWithOpening(WallName(w), w.StartXZ(), w.EndXZ(), w.elevation, w.height, w.thickness,
                             w.offset, w.opening_width, 0f, w.opening_height,
-                            _materials.Resolve(w.material), group);
+                            _materials.Resolve(w.material), group, WallSurfaceFlags(w), true);
                         count++;
                         break;
 
@@ -266,7 +273,7 @@ namespace Planta
                         // Abertura elevada: base no sill_height.
                         PlantaGeometry.CreateWallWithOpening(WallName(w), w.StartXZ(), w.EndXZ(), w.elevation, w.height, w.thickness,
                             w.offset, w.opening_width, w.sill_height, w.opening_height,
-                            _materials.Resolve(w.material), group);
+                            _materials.Resolve(w.material), group, WallSurfaceFlags(w), true);
                         count++;
                         break;
 
@@ -274,7 +281,7 @@ namespace Planta
                         Vector2 p = w.PositionXZ();
                         Vector3 center = new Vector3(p.x, w.elevation + w.height * 0.5f, p.y);
                         PlantaGeometry.CreateBox(WallName(w), center, new Vector3(w.width, w.height, w.depth),
-                            _materials.Resolve(w.material), group);
+                            _materials.Resolve(w.material), group, WallSurfaceFlags(w), true);
                         count++;
                         break;
 
@@ -581,6 +588,31 @@ namespace Planta
             Physics.SyncTransforms();
             Debug.Log("[PlantaBuilder] CharacterController ativo. Layer do jogador: " + playerLayer +
                       ", detectCollisions: " + controller.detectCollisions);
+        }
+
+        private static PlacementOrientationFlags WallSurfaceFlags(WallData wall)
+        {
+            PlacementOrientationFlags fallback;
+            switch (wall.type)
+            {
+                case "solid":
+                case "door":
+                case "window":
+                    fallback = PlacementOrientationFlags.Vertical;
+                    break;
+                case "glass_wall":
+                    fallback = PlacementOrientationFlags.None;
+                    break;
+                case "half_wall":
+                case "column":
+                    fallback = PlacementOrientationFlags.Both;
+                    break;
+                default:
+                    fallback = PlacementOrientationFlags.None;
+                    break;
+            }
+
+            return PlantaElementTypeUtility.ParseSurface(wall.placement_surface, fallback);
         }
 
         // ------------------------------------------------------------------

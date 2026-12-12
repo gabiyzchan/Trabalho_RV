@@ -27,11 +27,21 @@ namespace Catalog
         public GameObject toggleButtonObject;
         public GameObject furniturePanel;
         public GameObject blueprintsPanel;
+        public GameObject structuresPanel;
+        public GameObject editPanel;
         public Transform furnitureContent;
         public Transform blueprintsContent;
+        public Transform structuresContent;
         public Button closeButton;
         public Button furnitureTabButton;
         public Button blueprintsTabButton;
+        public Button structuresTabButton;
+        public Button editTabButton;
+        public Button undoButton;
+        public Button redoButton;
+        public TMP_InputField structureLengthInput;
+        public TMP_InputField structureWidthInput;
+        public TMP_InputField structureHeightInput;
         public Button confirmButton;
         public Button cancelButton;
         public TMP_Text feedbackText;
@@ -39,6 +49,10 @@ namespace Catalog
         [Header("Controladores")]
         public FurniturePlacementController furniturePlacement;
         public BlueprintPlacementController blueprintPlacement;
+        public PlantaElementPlacementController structurePlacement;
+        public PlantaElementEditorController elementEditor;
+        public PlantaElementInspectorUI elementInspector;
+        public XRLocomotionLock locomotionLock;
         public BlueprintRuntimeController blueprintRuntime;
         public CatalogPlacementRay placementRay;
 
@@ -91,9 +105,13 @@ namespace Catalog
 
         public void CloseMenu()
         {
+            bool wasSuspended = _menuHiddenForPlacement;
             _menuHiddenForPlacement = false;
+            if (wasSuspended) locomotionLock?.EndLock();
             furniturePlacement?.CancelDrag();
             blueprintPlacement?.CancelPlacement(false);
+            structurePlacement?.CancelPlacement();
+            elementEditor?.ExitEditMode();
             _menuOpen = false;
             SetMenuVisible(false);
         }
@@ -102,12 +120,52 @@ namespace Catalog
         {
             if (furniturePanel != null) furniturePanel.SetActive(true);
             if (blueprintsPanel != null) blueprintsPanel.SetActive(false);
+            if (structuresPanel != null) structuresPanel.SetActive(false);
+            if (editPanel != null) editPanel.SetActive(false);
+            UpdateTabVisuals();
         }
 
         public void SelectBlueprintsTab()
         {
             if (furniturePanel != null) furniturePanel.SetActive(false);
             if (blueprintsPanel != null) blueprintsPanel.SetActive(true);
+            if (structuresPanel != null) structuresPanel.SetActive(false);
+            if (editPanel != null) editPanel.SetActive(false);
+            UpdateTabVisuals();
+        }
+
+        public void SelectStructuresTab()
+        {
+            if (furniturePanel != null) furniturePanel.SetActive(false);
+            if (blueprintsPanel != null) blueprintsPanel.SetActive(false);
+            if (structuresPanel != null) structuresPanel.SetActive(true);
+            if (editPanel != null) editPanel.SetActive(false);
+            UpdateTabVisuals();
+        }
+
+        public void SelectEditTab()
+        {
+            if (furniturePanel != null) furniturePanel.SetActive(false);
+            if (blueprintsPanel != null) blueprintsPanel.SetActive(false);
+            if (structuresPanel != null) structuresPanel.SetActive(false);
+            if (editPanel != null) editPanel.SetActive(true);
+            elementEditor?.EnterEditMode();
+        }
+
+        private void UpdateTabVisuals()
+        {
+            SetTabColor(furnitureTabButton, furniturePanel != null && furniturePanel.activeSelf);
+            SetTabColor(blueprintsTabButton, blueprintsPanel != null && blueprintsPanel.activeSelf);
+            SetTabColor(structuresTabButton, structuresPanel != null && structuresPanel.activeSelf);
+            SetTabColor(editTabButton, editPanel != null && editPanel.activeSelf);
+        }
+
+        private static void SetTabColor(Button button, bool active)
+        {
+            if (button == null || button.targetGraphic == null) return;
+            button.targetGraphic.color = active
+                ? new Color(0.28f, 0.52f, 0.72f, 1f)
+                : new Color(0.18f, 0.28f, 0.4f, 1f);
         }
 
         public void BeginFurnitureDrag(FurnitureCatalogEntry entry)
@@ -145,6 +203,21 @@ namespace Catalog
             blueprintPlacement?.EndPlacement();
         }
 
+        public void BeginStructureDrag(StructureCatalogEntry entry)
+        {
+            if (!_menuOpen) OpenMenu();
+            float length = ReadStructureValue(structureLengthInput, entry != null ? entry.defaultLength : 2f);
+            float width = ReadStructureValue(structureWidthInput, entry != null ? entry.defaultWidth : 0.15f);
+            float height = ReadStructureValue(structureHeightInput, entry != null ? entry.defaultHeight : 2.8f);
+            structurePlacement?.BeginPlacement(entry, length, width, height);
+            if (structurePlacement != null && structurePlacement.IsPlacing) SuspendMenuForPlacement();
+        }
+
+        public void EndStructureDrag()
+        {
+            structurePlacement?.EndPlacement();
+        }
+
         public void ConfirmBlueprintPlacement()
         {
             blueprintPlacement?.ConfirmPlacement();
@@ -155,8 +228,19 @@ namespace Catalog
             blueprintPlacement?.CancelPlacement(true);
         }
 
+        public void UndoEdit()
+        {
+            elementEditor?.Undo();
+        }
+
+        public void RedoEdit()
+        {
+            elementEditor?.Redo();
+        }
+
         public void SuspendMenuForPlacement()
         {
+            if (!_menuHiddenForPlacement) locomotionLock?.BeginLock();
             _menuHiddenForPlacement = true;
             _menuOpen = false;
             SetMenuVisible(false);
@@ -166,6 +250,7 @@ namespace Catalog
         {
             if (!_menuHiddenForPlacement) return;
             _menuHiddenForPlacement = false;
+            locomotionLock?.EndLock();
             OpenMenu();
         }
 
@@ -200,6 +285,20 @@ namespace Catalog
             blueprintPlacement.menu = this;
             blueprintPlacement.placementRay = placementRay;
 
+            if (structurePlacement == null) structurePlacement = GetComponent<PlantaElementPlacementController>();
+            if (structurePlacement == null) structurePlacement = gameObject.AddComponent<PlantaElementPlacementController>();
+            structurePlacement.menu = this;
+            structurePlacement.placementRay = placementRay;
+
+            if (elementEditor == null) elementEditor = GetComponent<PlantaElementEditorController>();
+            if (elementEditor == null) elementEditor = gameObject.AddComponent<PlantaElementEditorController>();
+            elementEditor.menu = this;
+            elementEditor.placementRay = placementRay;
+            if (elementInspector != null) elementEditor.inspector = elementInspector;
+
+            if (locomotionLock == null) locomotionLock = GetComponent<XRLocomotionLock>();
+            if (locomotionLock == null) locomotionLock = gameObject.AddComponent<XRLocomotionLock>();
+
             if (blueprintRuntime == null) blueprintRuntime = GetComponent<BlueprintRuntimeController>();
             if (blueprintRuntime == null) blueprintRuntime = gameObject.AddComponent<BlueprintRuntimeController>();
             blueprintPlacement.runtimeController = blueprintRuntime;
@@ -210,8 +309,13 @@ namespace Catalog
             if (closeButton != null) closeButton.onClick.AddListener(CloseMenu);
             if (furnitureTabButton != null) furnitureTabButton.onClick.AddListener(SelectFurnitureTab);
             if (blueprintsTabButton != null) blueprintsTabButton.onClick.AddListener(SelectBlueprintsTab);
+            if (structuresTabButton != null) structuresTabButton.onClick.AddListener(SelectStructuresTab);
+            if (editTabButton != null) editTabButton.onClick.AddListener(SelectEditTab);
             if (confirmButton != null) confirmButton.onClick.AddListener(ConfirmBlueprintPlacement);
             if (cancelButton != null) cancelButton.onClick.AddListener(CancelBlueprintPlacement);
+            if (elementInspector != null && elementInspector.applyButton != null) elementInspector.applyButton.onClick.AddListener(elementInspector.Apply);
+            if (undoButton != null) undoButton.onClick.AddListener(UndoEdit);
+            if (redoButton != null) redoButton.onClick.AddListener(RedoEdit);
 
             if (_feedbackText == null) _feedbackText = feedbackText;
             SelectFurnitureTab();
@@ -221,6 +325,7 @@ namespace Catalog
         {
             ClearContent(furnitureContent);
             ClearContent(blueprintsContent);
+            ClearContent(structuresContent);
 
             if (catalog == null)
             {
@@ -245,6 +350,15 @@ namespace Catalog
                     CreateBlueprintCard(entry);
                 }
             }
+
+            if (catalog.structures != null)
+            {
+                foreach (var entry in catalog.structures)
+                {
+                    if (entry == null) continue;
+                    CreateStructureCard(entry);
+                }
+            }
         }
 
         private void CreateFurnitureCard(FurnitureCatalogEntry entry)
@@ -264,6 +378,16 @@ namespace Catalog
 
             GameObject card = CreateCardRoot("Blueprint_" + SafeName(entry.displayName), blueprintsContent);
             BlueprintCatalogItem item = card.AddComponent<BlueprintCatalogItem>();
+            item.previewImage = CreateCardImage(card.transform, entry.previewSprite);
+            item.titleText = CreateCardText(card.transform, entry.displayName);
+            item.Bind(entry, this);
+        }
+
+        private void CreateStructureCard(StructureCatalogEntry entry)
+        {
+            if (structuresContent == null) return;
+            GameObject card = CreateCardRoot("Structure_" + SafeName(entry.displayName), structuresContent);
+            StructureCatalogItem item = card.AddComponent<StructureCatalogItem>();
             item.previewImage = CreateCardImage(card.transform, entry.previewSprite);
             item.titleText = CreateCardText(card.transform, entry.displayName);
             item.Bind(entry, this);
@@ -314,18 +438,44 @@ namespace Catalog
 
             GameObject tabs = CreateUiObject("Tabs", menuRoot.transform);
             SetAnchors(tabs.GetComponent<RectTransform>(), new Vector2(0f, 0.79f), new Vector2(1f, 0.89f), Vector2.zero, Vector2.zero);
-            furnitureTabButton = CreateButton(tabs.transform, "FurnitureTab", "FURNITURE", new Vector2(180f, 55f)).GetComponent<Button>();
-            blueprintsTabButton = CreateButton(tabs.transform, "BlueprintsTab", "BLUEPRINTS", new Vector2(180f, 55f)).GetComponent<Button>();
-            SetAnchors(furnitureTabButton.GetComponent<RectTransform>(), new Vector2(0.03f, 0.1f), new Vector2(0.48f, 0.9f), Vector2.zero, Vector2.zero);
-            SetAnchors(blueprintsTabButton.GetComponent<RectTransform>(), new Vector2(0.52f, 0.1f), new Vector2(0.97f, 0.9f), Vector2.zero, Vector2.zero);
+            furnitureTabButton = CreateButton(tabs.transform, "FurnitureTab", "FURNITURE", new Vector2(130f, 55f)).GetComponent<Button>();
+            blueprintsTabButton = CreateButton(tabs.transform, "BlueprintsTab", "BLUEPRINTS", new Vector2(130f, 55f)).GetComponent<Button>();
+            structuresTabButton = CreateButton(tabs.transform, "StructuresTab", "CONSTRUIR", new Vector2(130f, 55f)).GetComponent<Button>();
+            editTabButton = CreateButton(tabs.transform, "EditTab", "EDITAR", new Vector2(130f, 55f)).GetComponent<Button>();
+            SetAnchors(furnitureTabButton.GetComponent<RectTransform>(), new Vector2(0.01f, 0.1f), new Vector2(0.24f, 0.9f), Vector2.zero, Vector2.zero);
+            SetAnchors(blueprintsTabButton.GetComponent<RectTransform>(), new Vector2(0.26f, 0.1f), new Vector2(0.49f, 0.9f), Vector2.zero, Vector2.zero);
+            SetAnchors(structuresTabButton.GetComponent<RectTransform>(), new Vector2(0.51f, 0.1f), new Vector2(0.74f, 0.9f), Vector2.zero, Vector2.zero);
+            SetAnchors(editTabButton.GetComponent<RectTransform>(), new Vector2(0.76f, 0.1f), new Vector2(0.99f, 0.9f), Vector2.zero, Vector2.zero);
 
             furniturePanel = CreatePanel(menuRoot.transform, "FurniturePanel", new Color(0.08f, 0.1f, 0.14f, 0.8f));
             blueprintsPanel = CreatePanel(menuRoot.transform, "BlueprintsPanel", new Color(0.08f, 0.1f, 0.14f, 0.8f));
+            structuresPanel = CreatePanel(menuRoot.transform, "StructuresPanel", new Color(0.08f, 0.1f, 0.14f, 0.8f));
+            editPanel = CreatePanel(menuRoot.transform, "EditPanel", new Color(0.08f, 0.1f, 0.14f, 0.8f));
             SetAnchors(furniturePanel.GetComponent<RectTransform>(), new Vector2(0.03f, 0.18f), new Vector2(0.97f, 0.78f), Vector2.zero, Vector2.zero);
             SetAnchors(blueprintsPanel.GetComponent<RectTransform>(), new Vector2(0.03f, 0.18f), new Vector2(0.97f, 0.78f), Vector2.zero, Vector2.zero);
+            SetAnchors(structuresPanel.GetComponent<RectTransform>(), new Vector2(0.03f, 0.18f), new Vector2(0.97f, 0.78f), Vector2.zero, Vector2.zero);
+            SetAnchors(editPanel.GetComponent<RectTransform>(), new Vector2(0.03f, 0.18f), new Vector2(0.97f, 0.78f), Vector2.zero, Vector2.zero);
 
             furnitureContent = CreateContent(furniturePanel.transform, "FurnitureContent");
             blueprintsContent = CreateContent(blueprintsPanel.transform, "BlueprintsContent");
+            structuresContent = CreateContent(structuresPanel.transform, "StructuresContent");
+            structureLengthInput = CreateInputField(structuresPanel.transform, "Length", "Comprimento", new Vector2(0.04f, 0.84f), new Vector2(0.31f, 0.97f));
+            structureWidthInput = CreateInputField(structuresPanel.transform, "Width", "Largura", new Vector2(0.35f, 0.84f), new Vector2(0.62f, 0.97f));
+            structureHeightInput = CreateInputField(structuresPanel.transform, "Height", "Altura", new Vector2(0.66f, 0.84f), new Vector2(0.96f, 0.97f));
+            TMP_Text editTitle = CreateText(editPanel.transform, "Nenhum elemento selecionado", 24, TextAlignmentOptions.Center, new Vector2(0.08f, 0.68f), new Vector2(0.92f, 0.82f));
+            var inspector = editPanel.AddComponent<PlantaElementInspectorUI>();
+            inspector.titleText = editTitle;
+            inspector.heightInput = CreateInputField(editPanel.transform, "EditHeight", "Altura", new Vector2(0.08f, 0.5f), new Vector2(0.92f, 0.62f));
+            inspector.thicknessInput = CreateInputField(editPanel.transform, "EditThickness", "Espessura", new Vector2(0.08f, 0.34f), new Vector2(0.92f, 0.46f));
+            inspector.elevationInput = CreateInputField(editPanel.transform, "EditElevation", "Elevação", new Vector2(0.08f, 0.18f), new Vector2(0.92f, 0.30f));
+            inspector.applyButton = CreateButton(editPanel.transform, "ApplyElement", "APLICAR", new Vector2(180f, 55f)).GetComponent<Button>();
+            SetAnchors(inspector.applyButton.GetComponent<RectTransform>(), new Vector2(0.25f, 0.04f), new Vector2(0.75f, 0.14f), Vector2.zero, Vector2.zero);
+            inspector.editor = elementEditor;
+            elementInspector = inspector;
+            undoButton = CreateButton(editPanel.transform, "UndoEdit", "DESFAZER", new Vector2(150f, 50f)).GetComponent<Button>();
+            redoButton = CreateButton(editPanel.transform, "RedoEdit", "REFAZER", new Vector2(150f, 50f)).GetComponent<Button>();
+            SetAnchors(undoButton.GetComponent<RectTransform>(), new Vector2(0.08f, 0.04f), new Vector2(0.45f, 0.14f), Vector2.zero, Vector2.zero);
+            SetAnchors(redoButton.GetComponent<RectTransform>(), new Vector2(0.55f, 0.04f), new Vector2(0.92f, 0.14f), Vector2.zero, Vector2.zero);
 
             feedbackText = CreateText(menuRoot.transform, "", 22, TextAlignmentOptions.Center, new Vector2(0.05f, 0.13f), new Vector2(0.95f, 0.21f));
             feedbackText.gameObject.SetActive(false);
@@ -361,6 +511,8 @@ namespace Catalog
             GameObject root = CreateUiObject(name, parent);
             Image background = root.AddComponent<Image>();
             background.color = new Color(0.13f, 0.16f, 0.21f, 1f);
+            var highlight = root.AddComponent<CatalogCardHighlight>();
+            highlight.background = background;
             if (_roundedSprite != null)
             {
                 background.sprite = _roundedSprite;
@@ -448,6 +600,33 @@ namespace Catalog
             return buttonObject;
         }
 
+        private TMP_InputField CreateInputField(Transform parent, string name, string placeholder, Vector2 anchorMin, Vector2 anchorMax)
+        {
+            GameObject root = CreateUiObject(name, parent);
+            SetAnchors(root.GetComponent<RectTransform>(), anchorMin, anchorMax, Vector2.zero, Vector2.zero);
+            Image image = root.AddComponent<Image>();
+            image.color = new Color(0.12f, 0.15f, 0.2f, 1f);
+            if (_roundedSprite != null)
+            {
+                image.sprite = _roundedSprite;
+                image.type = Image.Type.Sliced;
+            }
+
+            TMP_InputField input = root.AddComponent<TMP_InputField>();
+            input.contentType = TMP_InputField.ContentType.DecimalNumber;
+            input.text = "1.0";
+
+            TMP_Text valueText = CreateText(root.transform, "1.0", 20, TextAlignmentOptions.Center, Vector2.zero, Vector2.one);
+            valueText.raycastTarget = false;
+            input.textComponent = valueText;
+
+            TMP_Text placeholderText = CreateText(root.transform, placeholder, 16, TextAlignmentOptions.Center, Vector2.zero, Vector2.one);
+            placeholderText.color = new Color(0.65f, 0.7f, 0.75f, 1f);
+            placeholderText.raycastTarget = false;
+            input.placeholder = placeholderText;
+            return input;
+        }
+
         private static TMP_Text CreateText(Transform parent, string text, float fontSize, TextAlignmentOptions alignment, Vector2 anchorMin, Vector2 anchorMax)
         {
             GameObject textObject = CreateUiObject("Text", parent);
@@ -520,6 +699,18 @@ namespace Catalog
             rect.anchorMax = max;
             rect.offsetMin = position;
             rect.offsetMax = position + size;
+        }
+
+        private static void SetStructureValue(TMP_InputField input, float value)
+        {
+            if (input != null) input.text = value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        private static float ReadStructureValue(TMP_InputField input, float fallback)
+        {
+            if (input == null || !float.TryParse(input.text, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out float value)) return fallback;
+            return Mathf.Max(0.05f, value);
         }
 
         private static string SafeName(string value)

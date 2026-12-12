@@ -68,8 +68,7 @@ namespace Planta
         public float height;
         public float thickness;
         public string material;
-
-        // Aberturas (door / window)
+        public string placement_surface; // none | horizontal | vertical | both
         public float opening_width;
         public float opening_height;
         public float sill_height;  // somente window
@@ -109,6 +108,7 @@ namespace Planta
         public float elevation;
         public float thickness;
         public string material;
+        public string placement_surface;
 
         public Vector2[] PolygonPoints()
         {
@@ -144,6 +144,7 @@ namespace Planta
         public float elevation;
         public float thickness;
         public string material;
+        public string placement_surface;
 
         public Vector2 StartXZ() => (start != null && start.Length >= 2) ? new Vector2(start[0], start[1]) : Vector2.zero;
         public Vector2 EndXZ() => (end != null && end.Length >= 2) ? new Vector2(end[0], end[1]) : Vector2.zero;

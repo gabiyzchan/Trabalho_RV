@@ -33,6 +33,7 @@ namespace Catalog
         private bool _dragging;
         private bool _validPosition;
         private float _rotationY;
+        private PlacementOrientationFlags _activeFace;
         private RaycastHit _lastHit;
         private PlantaPlacementSurface _lastSurface;
 
@@ -148,11 +149,37 @@ namespace Catalog
 
             _lastHit = hit;
             _lastSurface = hit.collider.GetComponentInParent<PlantaPlacementSurface>();
-            bool validSurface = _lastSurface != null && _lastSurface.acceptsFurniture;
+            FurnitureData furniture = _entry != null && _entry.furniturePrefab != null
+                ? _entry.furniturePrefab.GetComponentInChildren<FurnitureData>()
+                : null;
 
-            _preview.transform.position = hit.point + Vector3.up * surfaceOffset;
-            _preview.transform.rotation = Quaternion.Euler(0f, _rotationY, 0f);
-            AlignPreviewBaseToSurface(hit.point.y);
+            PlacementOrientationFlags allowed = furniture != null
+                ? furniture.placementSurface
+                : PlacementOrientationFlags.Horizontal;
+            bool validSurface = _lastSurface != null && furniture != null &&
+                                _lastSurface.AcceptsFurniture(allowed, hit.normal, out _activeFace);
+
+            if (_activeFace == PlacementOrientationFlags.Vertical)
+            {
+                Quaternion baseRotation = _entry.furniturePrefab.transform.rotation;
+                Vector3 localForward = furniture.wallLocalForward.sqrMagnitude > 0.001f
+                    ? furniture.wallLocalForward.normalized
+                    : Vector3.forward;
+                Vector3 worldForward = baseRotation * localForward;
+                Quaternion wallRotation = Quaternion.FromToRotation(worldForward, hit.normal) * baseRotation;
+                if (furniture.allowWallRollRotation)
+                {
+                    wallRotation = Quaternion.AngleAxis(_rotationY, hit.normal) * wallRotation;
+                }
+                _preview.transform.rotation = wallRotation;
+                _preview.transform.position = hit.point + hit.normal * furniture.surfaceOffset;
+            }
+            else
+            {
+                _preview.transform.position = hit.point + Vector3.up * (furniture != null ? furniture.surfaceOffset : surfaceOffset);
+                _preview.transform.rotation = Quaternion.Euler(0f, _rotationY, 0f);
+                AlignPreviewBaseToSurface(hit.point.y);
+            }
 
             bool blocked = rejectOverlaps && HasBlockingOverlap();
             _validPosition = validSurface && !blocked;
@@ -185,6 +212,18 @@ namespace Catalog
 
             if (body != null) body.isKinematic = false;
 
+            PlantaElementHandle host = _lastSurface != null
+                ? (_lastSurface.elementHandle != null
+                    ? _lastSurface.elementHandle
+                    : _lastSurface.GetComponentInParent<PlantaElementHandle>())
+                : null;
+            if (host != null)
+            {
+                var attachment = instance.GetComponent<SurfaceMountedAttachment>();
+                if (attachment == null) attachment = instance.AddComponent<SurfaceMountedAttachment>();
+                attachment.Attach(host, _activeFace, _lastHit.point, _lastHit.normal);
+            }
+
             menu?.ShowFeedback(_entry.displayName + " adicionado.");
             CancelDrag();
         }
@@ -201,10 +240,16 @@ namespace Catalog
         private bool HasBlockingOverlap()
         {
             if (_preview == null) return false;
-            if (!TryGetPreviewBounds(out Bounds bounds)) return true;
 
-            Vector3 halfExtents = bounds.extents + Vector3.one * 0.005f;
-            Collider[] hits = Physics.OverlapBox(bounds.center, halfExtents, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+            if (!TryGetOrientedPreviewBox(out Vector3 center, out Vector3 halfExtents))
+            {
+                if (!TryGetPreviewBounds(out Bounds fallbackBounds)) return true;
+                center = fallbackBounds.center;
+                halfExtents = fallbackBounds.extents;
+            }
+
+            halfExtents += Vector3.one * 0.005f;
+            Collider[] hits = Physics.OverlapBox(center, halfExtents, _preview.transform.rotation, ~0, QueryTriggerInteraction.Ignore);
 
             foreach (var hit in hits)
             {
@@ -214,6 +259,21 @@ namespace Catalog
             }
 
             return false;
+        }
+
+        private bool TryGetOrientedPreviewBox(out Vector3 center, out Vector3 halfExtents)
+        {
+            center = default;
+            halfExtents = default;
+            if (_preview == null) return false;
+
+            BoxCollider box = _preview.GetComponentInChildren<BoxCollider>(true);
+            if (box == null) return false;
+
+            center = _preview.transform.TransformPoint(box.center);
+            Vector3 scaledSize = Vector3.Scale(box.size, _preview.transform.lossyScale);
+            halfExtents = new Vector3(Mathf.Abs(scaledSize.x), Mathf.Abs(scaledSize.y), Mathf.Abs(scaledSize.z)) * 0.5f;
+            return true;
         }
 
         private bool TryGetPreviewBounds(out Bounds bounds)

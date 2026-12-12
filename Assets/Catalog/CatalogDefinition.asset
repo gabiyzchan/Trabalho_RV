@@ -33,12 +33,49 @@ MonoBehaviour:
     jsonAsset: {fileID: 0}
     jsonPath: Assets/StreamingAssets/casa_moderna_duplex_vr.json
   - id: villa_contemporanea_3_niveis
-    displayName: Villa Contemporânea 3 Níveis
+    displayName: "Villa Contemporânea 3 Níveis"
     previewSprite: {fileID: 0}
     jsonAsset: {fileID: 0}
     jsonPath: Assets/StreamingAssets/villa_contemporanea_3_niveis.json
   - id: mansao_contemporanea_3_niveis
-    displayName: Mansão Contemporânea 3 Níveis
+    displayName: "Mansão Contemporânea 3 Níveis"
     previewSprite: {fileID: 0}
     jsonAsset: {fileID: 0}
     jsonPath: Assets/StreamingAssets/mansao_contemporanea_3_niveis.json
+  structures:
+  - id: solid_wall
+    displayName: Parede
+    previewSprite: {fileID: 0}
+    elementType: 0
+    material: plaster_white
+    placementSurface: 0
+    defaultLength: 3
+    defaultWidth: 0.15
+    defaultHeight: 2.8
+  - id: half_wall
+    displayName: Meia-parede / Ilha
+    previewSprite: {fileID: 0}
+    elementType: 3
+    material: granite_black
+    placementSurface: 3
+    defaultLength: 2.5
+    defaultWidth: 0.6
+    defaultHeight: 1.05
+  - id: column
+    displayName: Pilar
+    previewSprite: {fileID: 0}
+    elementType: 6
+    material: concrete_exposed
+    placementSurface: 3
+    defaultLength: 0.3
+    defaultWidth: 0.3
+    defaultHeight: 2.8
+  - id: floor
+    displayName: Piso / Laje
+    previewSprite: {fileID: 0}
+    elementType: 7
+    material: porcelain_concrete
+    placementSurface: 1
+    defaultLength: 3
+    defaultWidth: 3
+    defaultHeight: 0.2

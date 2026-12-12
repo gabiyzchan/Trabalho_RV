@@ -110,6 +110,54 @@ namespace Catalog.EditorTools
                 }
             };
 
+            definition.structures = new[]
+            {
+                new StructureCatalogEntry
+                {
+                    id = "solid_wall",
+                    displayName = "Parede",
+                    elementType = PlantaElementType.SolidWall,
+                    material = "plaster_white",
+                    placementSurface = PlacementOrientationFlags.None,
+                    defaultLength = 3f,
+                    defaultWidth = 0.15f,
+                    defaultHeight = 2.8f
+                },
+                new StructureCatalogEntry
+                {
+                    id = "half_wall",
+                    displayName = "Meia-parede / Ilha",
+                    elementType = PlantaElementType.HalfWall,
+                    material = "granite_black",
+                    placementSurface = PlacementOrientationFlags.Both,
+                    defaultLength = 2.5f,
+                    defaultWidth = 0.6f,
+                    defaultHeight = 1.05f
+                },
+                new StructureCatalogEntry
+                {
+                    id = "column",
+                    displayName = "Pilar",
+                    elementType = PlantaElementType.Column,
+                    material = "concrete_exposed",
+                    placementSurface = PlacementOrientationFlags.Both,
+                    defaultLength = 0.3f,
+                    defaultWidth = 0.3f,
+                    defaultHeight = 2.8f
+                },
+                new StructureCatalogEntry
+                {
+                    id = "floor",
+                    displayName = "Piso / Laje",
+                    elementType = PlantaElementType.Floor,
+                    material = "porcelain_concrete",
+                    placementSurface = PlacementOrientationFlags.Horizontal,
+                    defaultLength = 3f,
+                    defaultWidth = 3f,
+                    defaultHeight = 0.2f
+                }
+            };
+
             EditorUtility.SetDirty(definition);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
