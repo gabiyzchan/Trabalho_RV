@@ -1,0 +1,301 @@
+fileFormatVersion: 2
+guid: 2048fc3a465b59741a4f63960a7d5e12
+ModelImporter:
+  serializedVersion: 24600
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Acrilico
+    second: {fileID: 2100000, guid: e5d3995a26418524abf8af713c83c35e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Capsula_Marrom
+    second: {fileID: 2100000, guid: 68b98b590d4acdc4797488c7f1d9f8a3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Branco
+    second: {fileID: 2100000, guid: cfd35ab3151f7b8489468fbf30881642, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Branco_02
+    second: {fileID: 2100000, guid: 284692dcb2fce794fadd3722ee2f32ec, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto
+    second: {fileID: 2100000, guid: 9d2c740f042e45047bae7a06646a5492, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto1
+    second: {fileID: 2100000, guid: 58fd32766c4a4cc4d80dbfbecce1466f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto10
+    second: {fileID: 2100000, guid: a75d55ade1b5dac41824863593453098, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto11
+    second: {fileID: 2100000, guid: e876889e54be3ae41b13d8551dc32d46, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto12
+    second: {fileID: 2100000, guid: b1a074f990b6b56479cf9fa19d6d5207, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto13
+    second: {fileID: 2100000, guid: fe17a30b691845d4d8d9fb937735af59, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto14
+    second: {fileID: 2100000, guid: 2906b494ac5b744438882a0773ffbdfd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto15
+    second: {fileID: 2100000, guid: b8d88e55fb926de40bd8c803946a095b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto16
+    second: {fileID: 2100000, guid: f0eadc84c0400fb4dbe26f35b7468556, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto17
+    second: {fileID: 2100000, guid: 5bcb4177b2221244c9d0a765ae8bf1ec, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto18
+    second: {fileID: 2100000, guid: 17ee2bef1e1c18a4e983c7847dc7a3a6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto19
+    second: {fileID: 2100000, guid: 030f4ceab2d87d24eba6dd8a98dca0f9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto2
+    second: {fileID: 2100000, guid: b0ec8ac376847b843abe3c5e78e0ee24, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto20
+    second: {fileID: 2100000, guid: b624f025b7a586b4eac31174429ba9d2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto21
+    second: {fileID: 2100000, guid: 426cd0ac45d1a3d4bb334a03138a766f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto22
+    second: {fileID: 2100000, guid: 48e47c6aaaeeb6249ac424672d7857f4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto23
+    second: {fileID: 2100000, guid: 109bb9eff9645f44e80bbf74fe466ffb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto24
+    second: {fileID: 2100000, guid: ec3685f9aba4ab648b89774da5555c00, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto25
+    second: {fileID: 2100000, guid: 47048b9d1907d994484c4967dc20f1f2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto26
+    second: {fileID: 2100000, guid: 629c0081d99ddf948b1a62d1d928557c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto27
+    second: {fileID: 2100000, guid: 8ecfa847ef6743f489d40cb627283370, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto28
+    second: {fileID: 2100000, guid: 67aae8ac38828da4980f5bbbe2d601e7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto29
+    second: {fileID: 2100000, guid: 87e89f945e6590e4fa70e396ac14ddf5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto3
+    second: {fileID: 2100000, guid: 40e3d30c7da57b446aaee969eb274448, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto30
+    second: {fileID: 2100000, guid: 9c66fd2759389aa47ae4555702153b64, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto4
+    second: {fileID: 2100000, guid: f9473f01aec55604180b407dcf33a619, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto5
+    second: {fileID: 2100000, guid: 520d94b54e9980d40ab58cee36685da0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto6
+    second: {fileID: 2100000, guid: 8424f57e729141442acfb814e1b36fbc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto7
+    second: {fileID: 2100000, guid: feb46adce5322954e807976afe056991, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto8
+    second: {fileID: 2100000, guid: 4f68310bdabeb084a90f7d983a50ac54, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Preto9
+    second: {fileID: 2100000, guid: a03ab1f0ae20336489d9261d09ae401d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Plastico_Vermelho
+    second: {fileID: 2100000, guid: 03a5e0bca44a24149868aece2ccf670e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: SJ3D_Cafeteira_Nespresso_Suporte_capsulas
+    second: {fileID: 2100000, guid: c197077bc1ca0c841a0171014c1aeab2, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+    searchTexturesGlobally: 0
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 1
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations: []
+    isReadable: 0
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    preBakeConvexCollisionMesh: 0
+    preBakeTriangleCollisionMesh: 0
+    importPhysicalCameras: 1
+    importVisibility: 1
+    importBlendShapes: 1
+    importCameras: 1
+    importLights: 1
+    nodeNameCollisionStrategy: 1
+    fileIdsGeneration: 2
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    importUVs: -1
+    importVertexColors: 1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 1
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 0
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+    calculateBlendshapeNormalsDeltaFromImportedNormals: 0
+  referencedClips: []
+  importAnimation: 1
+  humanDescription:
+    serializedVersion: 3
+    human: []
+    skeleton: []
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 2
+  humanoidOversampling: 1
+  avatarSetup: 0
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 1
+  importBlendShapeDeformPercent: 1
+  remapMaterialsIfMaterialImportModeIsNone: 0
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

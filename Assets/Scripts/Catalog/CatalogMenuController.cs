@@ -2,6 +2,7 @@ using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Catalog
@@ -13,6 +14,8 @@ namespace Catalog
     [RequireComponent(typeof(CatalogMenuInput))]
     public class CatalogMenuController : MonoBehaviour
     {
+        public static CatalogMenuController Instance { get; private set; }
+
         [Header("Catálogo")]
         public CatalogDefinition catalog;
         public bool autoCreateInterface = true;
@@ -29,6 +32,13 @@ namespace Catalog
         public GameObject blueprintsPanel;
         public GameObject structuresPanel;
         public GameObject editPanel;
+        public GameObject detailsPanel;
+        public TMP_Text detailsTitleText;
+        public TMP_Text detailsBrandText;
+        public TMP_Text detailsDimensionsText;
+        public TMP_Text detailsPriceText;
+        public TMP_Text detailsDescriptionText;
+        public Button detailsBackButton;
         public Transform furnitureContent;
         public Transform blueprintsContent;
         public Transform structuresContent;
@@ -69,6 +79,7 @@ namespace Catalog
 
         private void Awake()
         {
+            Instance = this;
             EnsureEventSystem();
             EnsureControllers();
 
@@ -85,6 +96,22 @@ namespace Catalog
 
         private void Update()
         {
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                bool wasPlacing = _menuHiddenForPlacement ||
+                                  (furniturePlacement != null && furniturePlacement.IsDragging) ||
+                                  (blueprintPlacement != null && blueprintPlacement.IsPlacing) ||
+                                  (structurePlacement != null && structurePlacement.IsPlacing);
+                if (wasPlacing)
+                {
+                    furniturePlacement?.CancelDrag();
+                    blueprintPlacement?.CancelPlacement(false);
+                    structurePlacement?.CancelPlacement();
+                    RestoreMenuAfterPlacement();
+                    ShowFeedback("Colocação cancelada.");
+                }
+            }
+
             if (_feedbackText != null && _feedbackText.gameObject.activeSelf && Time.time > _feedbackVisibleUntil)
             {
                 _feedbackText.gameObject.SetActive(false);
@@ -122,6 +149,7 @@ namespace Catalog
             if (blueprintsPanel != null) blueprintsPanel.SetActive(false);
             if (structuresPanel != null) structuresPanel.SetActive(false);
             if (editPanel != null) editPanel.SetActive(false);
+            if (detailsPanel != null) detailsPanel.SetActive(false);
             UpdateTabVisuals();
         }
 
@@ -131,6 +159,7 @@ namespace Catalog
             if (blueprintsPanel != null) blueprintsPanel.SetActive(true);
             if (structuresPanel != null) structuresPanel.SetActive(false);
             if (editPanel != null) editPanel.SetActive(false);
+            if (detailsPanel != null) detailsPanel.SetActive(false);
             UpdateTabVisuals();
         }
 
@@ -140,6 +169,7 @@ namespace Catalog
             if (blueprintsPanel != null) blueprintsPanel.SetActive(false);
             if (structuresPanel != null) structuresPanel.SetActive(true);
             if (editPanel != null) editPanel.SetActive(false);
+            if (detailsPanel != null) detailsPanel.SetActive(false);
             UpdateTabVisuals();
         }
 
@@ -149,7 +179,30 @@ namespace Catalog
             if (blueprintsPanel != null) blueprintsPanel.SetActive(false);
             if (structuresPanel != null) structuresPanel.SetActive(false);
             if (editPanel != null) editPanel.SetActive(true);
+            if (detailsPanel != null) detailsPanel.SetActive(false);
             elementEditor?.EnterEditMode();
+        }
+
+        /// <summary>
+        /// Abre o catálogo diretamente na tela de informações do móvel selecionado.
+        /// </summary>
+        public void ShowFurnitureDetails(FurnitureData data)
+        {
+            if (data == null) return;
+
+            OpenMenu();
+            if (furniturePanel != null) furniturePanel.SetActive(false);
+            if (blueprintsPanel != null) blueprintsPanel.SetActive(false);
+            if (structuresPanel != null) structuresPanel.SetActive(false);
+            if (editPanel != null) editPanel.SetActive(false);
+            if (detailsPanel != null) detailsPanel.SetActive(true);
+
+            if (detailsTitleText != null) detailsTitleText.text = data.furnitureName;
+            if (detailsBrandText != null) detailsBrandText.text = string.IsNullOrWhiteSpace(data.brand) ? "Marca: Não informada" : $"Marca: {data.brand}";
+            if (detailsDimensionsText != null) detailsDimensionsText.text = $"Dimensões: {data.dimensions}";
+            if (detailsPriceText != null) detailsPriceText.text = string.IsNullOrWhiteSpace(data.price) ? "Valor: A definir" : $"Valor: {data.price}";
+            if (detailsDescriptionText != null) detailsDescriptionText.text = data.description;
+            UpdateTabVisuals();
         }
 
         private void UpdateTabVisuals()
@@ -370,6 +423,26 @@ namespace Catalog
             item.previewImage = CreateCardImage(card.transform, entry.previewSprite);
             item.titleText = CreateCardText(card.transform, entry.displayName);
             item.Bind(entry, this);
+
+            // Botão "i" no canto superior direito do card para ver a ficha técnica direto do catálogo
+            GameObject infoBtnGo = CreateButton(card.transform, "InfoButton", "i", new Vector2(36f, 36f));
+            SetAnchors(infoBtnGo.GetComponent<RectTransform>(), new Vector2(0.76f, 0.72f), new Vector2(0.96f, 0.94f), Vector2.zero, Vector2.zero);
+            Image infoImg = infoBtnGo.GetComponent<Image>();
+            if (infoImg != null) infoImg.color = new Color(0.18f, 0.52f, 0.85f, 0.95f);
+
+            Button infoBtn = infoBtnGo.GetComponent<Button>();
+            infoBtn.onClick.AddListener(() =>
+            {
+                FurnitureData data = entry.furniturePrefab != null ? entry.furniturePrefab.GetComponent<FurnitureData>() : null;
+                if (data != null)
+                {
+                    ShowFurnitureDetails(data);
+                }
+                else
+                {
+                    ShowFeedback("Este item ainda não possui ficha técnica.");
+                }
+            });
         }
 
         private void CreateBlueprintCard(BlueprintCatalogEntry entry)
@@ -451,10 +524,22 @@ namespace Catalog
             blueprintsPanel = CreatePanel(menuRoot.transform, "BlueprintsPanel", new Color(0.08f, 0.1f, 0.14f, 0.8f));
             structuresPanel = CreatePanel(menuRoot.transform, "StructuresPanel", new Color(0.08f, 0.1f, 0.14f, 0.8f));
             editPanel = CreatePanel(menuRoot.transform, "EditPanel", new Color(0.08f, 0.1f, 0.14f, 0.8f));
+            detailsPanel = CreatePanel(menuRoot.transform, "DetailsPanel", new Color(0.08f, 0.1f, 0.14f, 0.9f));
             SetAnchors(furniturePanel.GetComponent<RectTransform>(), new Vector2(0.03f, 0.18f), new Vector2(0.97f, 0.78f), Vector2.zero, Vector2.zero);
             SetAnchors(blueprintsPanel.GetComponent<RectTransform>(), new Vector2(0.03f, 0.18f), new Vector2(0.97f, 0.78f), Vector2.zero, Vector2.zero);
             SetAnchors(structuresPanel.GetComponent<RectTransform>(), new Vector2(0.03f, 0.18f), new Vector2(0.97f, 0.78f), Vector2.zero, Vector2.zero);
             SetAnchors(editPanel.GetComponent<RectTransform>(), new Vector2(0.03f, 0.18f), new Vector2(0.97f, 0.78f), Vector2.zero, Vector2.zero);
+            SetAnchors(detailsPanel.GetComponent<RectTransform>(), new Vector2(0.03f, 0.18f), new Vector2(0.97f, 0.78f), Vector2.zero, Vector2.zero);
+
+            detailsTitleText = CreateText(detailsPanel.transform, "Nome do Móvel", 28, TextAlignmentOptions.Left, new Vector2(0.05f, 0.80f), new Vector2(0.95f, 0.95f));
+            detailsBrandText = CreateText(detailsPanel.transform, "Marca: -", 22, TextAlignmentOptions.Left, new Vector2(0.05f, 0.66f), new Vector2(0.95f, 0.78f));
+            detailsDimensionsText = CreateText(detailsPanel.transform, "Dimensões: -", 22, TextAlignmentOptions.Left, new Vector2(0.05f, 0.53f), new Vector2(0.95f, 0.65f));
+            detailsPriceText = CreateText(detailsPanel.transform, "Valor: -", 24, TextAlignmentOptions.Left, new Vector2(0.05f, 0.40f), new Vector2(0.95f, 0.52f));
+            detailsDescriptionText = CreateText(detailsPanel.transform, "Descrição do móvel.", 20, TextAlignmentOptions.TopLeft, new Vector2(0.05f, 0.18f), new Vector2(0.95f, 0.39f));
+            detailsBackButton = CreateButton(detailsPanel.transform, "DetailsBack", "← Voltar ao Catálogo", new Vector2(260f, 50f)).GetComponent<Button>();
+            SetAnchors(detailsBackButton.GetComponent<RectTransform>(), new Vector2(0.05f, 0.04f), new Vector2(0.55f, 0.15f), Vector2.zero, Vector2.zero);
+            detailsBackButton.onClick.AddListener(SelectFurnitureTab);
+            detailsPanel.SetActive(false);
 
             furnitureContent = CreateContent(furniturePanel.transform, "FurnitureContent");
             blueprintsContent = CreateContent(blueprintsPanel.transform, "BlueprintsContent");

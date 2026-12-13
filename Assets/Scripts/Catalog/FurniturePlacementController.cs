@@ -33,6 +33,7 @@ namespace Catalog
         private bool _dragging;
         private bool _validPosition;
         private float _rotationY;
+        private float _dragStartTime;
         private PlacementOrientationFlags _activeFace;
         private RaycastHit _lastHit;
         private PlantaPlacementSurface _lastSurface;
@@ -94,6 +95,7 @@ namespace Catalog
 
             _dragging = true;
             _validPosition = false;
+            _dragStartTime = Time.unscaledTime;
             UpdatePreview();
         }
 
@@ -109,10 +111,9 @@ namespace Catalog
             {
                 CommitPreview();
             }
-            else
+            else if (Time.unscaledTime - _dragStartTime >= 0.45f)
             {
-                menu?.ShowFeedback("Não é possível colocar o móvel aqui.");
-                CancelDrag();
+                menu?.ShowFeedback("Não é possível colocar aqui. Aponte para o chão ou aperte ESC.");
             }
         }
 

@@ -21,6 +21,142 @@ MonoBehaviour:
     displayName: Cama
     previewSprite: {fileID: 0}
     furniturePrefab: {fileID: 8056524371485402689, guid: b616dc166359766448043819a4daca4d, type: 3}
+  - id: armario_canto_inferior
+    displayName: Armario canto inferior
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 1349404455618623979, guid: 2e7da81b171b5824798028ac4b17b91b, type: 3}
+  - id: armario_canto
+    displayName: Armario canto
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 6050783060540017866, guid: 0b14d46fed4c2a64f85ba89f14fbc530, type: 3}
+  - id: "armario_ta\xE7as"
+    displayName: "Armario ta\xE7as"
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 1371179864577241281, guid: 3eb98f682c005e34a853f9f763b0867c, type: 3}
+  - id: armario_vinho
+    displayName: Armario vinho
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 8787285665236937071, guid: 04670a8517b15f34381f6791d3020f0b, type: 3}
+  - id: bancada_alta_e_cuba
+    displayName: Bancada alta e cuba
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 1555863875180903286, guid: e8ba442db71588a40b376c6c80090ec0, type: 3}
+  - id: bancada_anexo
+    displayName: Bancada anexo
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 4883523182575552964, guid: 934bf48a139d73b42b03c0d01901a142, type: 3}
+  - id: bancada_baixa_e_cuba
+    displayName: Bancada baixa e cuba
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 1671849256757469234, guid: e773ec2ade1a37241b1273fb169eb754, type: 3}
+  - id: geladeira
+    displayName: Geladeira
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 1970764155204429966, guid: f1b78694ffbaafd488304c02ee948050, type: 3}
+  - id: torre_forno
+    displayName: Torre forno
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 5072972604464354854, guid: fedf9f480ddf6994cb3394bff414ff10, type: 3}
+  - id: torre_micro
+    displayName: Torre micro
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 6083384680770872036, guid: 635b7faf4cc76914f8300e9c829874bc, type: 3}
+  - id: airfryer
+    displayName: Airfryer
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 5784008361196243946, guid: 1df05a26f23079d4c9dfbcdbc4858fcb, type: 3}
+  - id: banqueta
+    displayName: Banqueta
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 8511752049622650581, guid: 9c787cfd33836d745948cc6f50383903, type: 3}
+  - id: batedeira
+    displayName: Batedeira
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 5644539545605796361, guid: 359ce6af706857541ad3a2b35af529dc, type: 3}
+  - id: cafeteira_nespresso
+    displayName: Cafeteira nespresso
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 633578696146011032, guid: 0a7d6fe1e957c6d4bbbda5e8c781e00f, type: 3}
+  - id: capsulas_nespresso
+    displayName: Capsulas nespresso
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 8130436520057789992, guid: b9e9f7fb7b7b9b449965b1a81d613a1a, type: 3}
+  - id: "cjto_ch\xE1"
+    displayName: "Cjto ch\xE1"
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 1087212688206175012, guid: 5956e10cbce66be41acd1af29ca0ddca, type: 3}
+  - id: cuba_bancada
+    displayName: Cuba bancada
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 4425424506889357536, guid: d7353b8bc5beed04aae826046197f484, type: 3}
+  - id: cuba_cjto
+    displayName: Cuba cjto
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 1522791082507770945, guid: 5cfa865f924d4644983fbe75d3e7c91f, type: 3}
+  - id: escorredor
+    displayName: Escorredor
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 6739344018362515490, guid: dc687a0d6bac0854fa41b2595629caa9, type: 3}
+  - id: filtro_agua
+    displayName: Filtro agua
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 4407512333213669131, guid: 3c56c46e1aa832445990212f5a31659d, type: 3}
+  - id: fogao_bancada_alta
+    displayName: Fogao bancada alta
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 569256919097589991, guid: c86f34874809eda4fa812508e4c47df5, type: 3}
+  - id: fogao_bancada_baixa
+    displayName: Fogao bancada baixa
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 1533110700935662177, guid: ad8eff4364c5d7d429c94bb2d63b9eed, type: 3}
+  - id: forno
+    displayName: Forno
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 1170939017590978724, guid: c6ece1f1d33c2484e8d650a826812bd1, type: 3}
+  - id: panela1
+    displayName: Panela1
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 951219815542140776, guid: 9a7ee65540866f149bdcce912c05780d, type: 3}
+  - id: panela2
+    displayName: Panela2
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 751005625694052947, guid: 2d691386356118344a1ff910c73c3dbc, type: 3}
+  - id: "ta\xE7a"
+    displayName: "Ta\xE7a"
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 6570328336518045084, guid: d68dcbf1107836d4caf43991ae31b0c9, type: 3}
+  - id: torneira_2
+    displayName: Torneira 2
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 722318055688216398, guid: de30825e858073341aa36db287fc2706, type: 3}
+  - id: torneira_e_saboneteira
+    displayName: Torneira e saboneteira
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 1681720897241680301, guid: e1fd1f502351d8d499bdcdc5c9ad5e87, type: 3}
+  - id: vinhos
+    displayName: Vinhos
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 6356618219428143222, guid: 325b30af8bb30c34f86431392fde9d29, type: 3}
+  - id: cjto_pia_bancada_armarios
+    displayName: Cjto pia bancada armarios
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 3377058650976495031, guid: bfd76b81fb80fe1429ee5871f14fa937, type: 3}
+  - id: coifa
+    displayName: Coifa
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 4427543371734905201, guid: c081d27a3bc45c6429854caa78cfb227, type: 3}
+  - id: lavalouca
+    displayName: Lavalouca
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 4947457143187247733, guid: 32790e210af2f7847a530a88a5028830, type: 3}
+  - id: lixeira_pia
+    displayName: Lixeira pia
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 4874492925623785236, guid: 16b1be34a550913428cc70d0eb52da5c, type: 3}
+  - id: lixeiras_reciclavel
+    displayName: Lixeiras reciclavel
+    previewSprite: {fileID: 0}
+    furniturePrefab: {fileID: 2510088498510437239, guid: 78352498e98bcff49b308d25511e2d1d, type: 3}
   blueprints:
   - id: planta_teste
     displayName: Planta de Teste
@@ -33,12 +169,12 @@ MonoBehaviour:
     jsonAsset: {fileID: 0}
     jsonPath: Assets/StreamingAssets/casa_moderna_duplex_vr.json
   - id: villa_contemporanea_3_niveis
-    displayName: "Villa Contemporânea 3 Níveis"
+    displayName: "Villa Contempor\xE2nea 3 N\xEDveis"
     previewSprite: {fileID: 0}
     jsonAsset: {fileID: 0}
     jsonPath: Assets/StreamingAssets/villa_contemporanea_3_niveis.json
   - id: mansao_contemporanea_3_niveis
-    displayName: "Mansão Contemporânea 3 Níveis"
+    displayName: "Mans\xE3o Contempor\xE2nea 3 N\xEDveis"
     previewSprite: {fileID: 0}
     jsonAsset: {fileID: 0}
     jsonPath: Assets/StreamingAssets/mansao_contemporanea_3_niveis.json

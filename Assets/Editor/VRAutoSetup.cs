@@ -6,8 +6,10 @@ using TMPro;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Events;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
+using Catalog;
 using Planta;
 
 /// <summary>
@@ -232,6 +234,7 @@ public static class VRAutoSetup
         selected.transform.position += new Vector3(0f, deltaY, 0f);
 
         string materialSummary = SetupMaterialsAndTexturesForObject(selected);
+        string catalogSummary = SavePrefabAndRegisterInCatalog(selected, data);
 
         EditorUtility.SetDirty(selected);
         PrefabUtility.RecordPrefabInstancePropertyModifications(selected);
@@ -239,9 +242,74 @@ public static class VRAutoSetup
             "Pronto!",
             $"'{selected.name}' agora é um móvel interativo completo!\n" +
             $"• Dimensões detectadas: {data.dimensions}\n" +
-            $"{materialSummary}",
+            $"{materialSummary}\n" +
+            $"{catalogSummary}",
             "OK"
         );
+    }
+
+    private static string SavePrefabAndRegisterInCatalog(GameObject target, FurnitureData data)
+    {
+        EnsureFolder("Assets/Prefabs");
+        EnsureFolder("Assets/Prefabs/Furniture");
+
+        string safeFileName = SanitizeFileName(target.name);
+        string prefabPath = $"Assets/Prefabs/Furniture/{safeFileName}.prefab";
+
+        // Se já veio de um Prefab diferente (ex: FBX), desempacota antes para salvar como Prefab próprio em Prefabs/Furniture
+        if (PrefabUtility.IsPartOfAnyPrefab(target))
+        {
+            string existingAssetPath = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(target);
+            if (!string.Equals(existingAssetPath, prefabPath, StringComparison.OrdinalIgnoreCase))
+            {
+                GameObject root = PrefabUtility.GetOutermostPrefabInstanceRoot(target);
+                if (root != null)
+                {
+                    PrefabUtility.UnpackPrefabInstance(root, PrefabUnpackMode.Completely, InteractionMode.UserAction);
+                }
+            }
+        }
+
+        GameObject savedPrefab = PrefabUtility.SaveAsPrefabAssetAndConnect(target, prefabPath, InteractionMode.UserAction);
+
+        const string catalogPath = "Assets/Catalog/CatalogDefinition.asset";
+        CatalogDefinition definition = AssetDatabase.LoadAssetAtPath<CatalogDefinition>(catalogPath);
+        if (definition == null)
+        {
+            return $"• Prefab salvo em {prefabPath} (CatalogDefinition não encontrado para cadastro automático).";
+        }
+
+        string entryId = safeFileName.ToLowerInvariant().Replace(" ", "_");
+        string displayName = string.IsNullOrWhiteSpace(data.furnitureName) ? target.name : data.furnitureName;
+
+        List<FurnitureCatalogEntry> list = definition.furniture != null
+            ? new List<FurnitureCatalogEntry>(definition.furniture)
+            : new List<FurnitureCatalogEntry>();
+
+        int existingIndex = list.FindIndex(e =>
+            e != null && (e.furniturePrefab == savedPrefab || string.Equals(e.id, entryId, StringComparison.OrdinalIgnoreCase)));
+
+        if (existingIndex >= 0)
+        {
+            list[existingIndex].displayName = displayName;
+            list[existingIndex].furniturePrefab = savedPrefab;
+        }
+        else
+        {
+            list.Add(new FurnitureCatalogEntry
+            {
+                id = entryId,
+                displayName = displayName,
+                furniturePrefab = savedPrefab,
+                previewSprite = null
+            });
+        }
+
+        definition.furniture = list.ToArray();
+        EditorUtility.SetDirty(definition);
+        AssetDatabase.SaveAssets();
+
+        return $"• Catálogo: '{displayName}' cadastrado em CatalogDefinition (aba FURNITURE).";
     }
 
     private struct MaterialTextureLinks
@@ -652,6 +720,222 @@ public static class VRAutoSetup
         return mat;
     }
 
+    [MenuItem("Trabalho RV/5. Montar Cozinha (Piso, Paredes e Porta)")]
+    public static void SetupKitchenEnvironment()
+    {
+        string baseFolder = "Assets/Models/Cozinha";
+        GameObject floorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{baseFolder}/cozinha - piso.fbx");
+        GameObject wallsPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{baseFolder}/cozinha - paredes.fbx");
+        GameObject closedDoorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{baseFolder}/cozinha - porta fechada.fbx");
+        GameObject openDoorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{baseFolder}/cozinha - porta aberta.fbx");
+
+        if (floorPrefab == null || wallsPrefab == null)
+        {
+            EditorUtility.DisplayDialog(
+                "Arquivos não encontrados",
+                "Não encontrei os arquivos da cozinha em Assets/Models/Cozinha/. Aguarde o Unity terminar de importar os modelos e tente novamente.",
+                "OK"
+            );
+            return;
+        }
+
+        // Corrige a escala dos 4 FBX (SketchUp salvou em metros mas com UnitScaleFactor=1cm -> Unity reduzia 100x)
+        string[] fbxPaths =
+        {
+            $"{baseFolder}/cozinha - piso.fbx",
+            $"{baseFolder}/cozinha - paredes.fbx",
+            $"{baseFolder}/cozinha - porta fechada.fbx",
+            $"{baseFolder}/cozinha - porta aberta.fbx"
+        };
+        foreach (string fbxPath in fbxPaths)
+        {
+            ModelImporter imp = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
+            if (imp != null && (imp.useFileScale || Math.Abs(imp.globalScale - 1f) > 0.001f))
+            {
+                imp.useFileScale = false;
+                imp.globalScale = 1f;
+                imp.SaveAndReimport();
+            }
+        }
+
+        // Otimiza texturas grandes das paredes para o Meta Quest (Max Size 1024)
+        OptimizeFolderTextures($"{baseFolder}/cozinha - paredes", 1024);
+
+        // Extrai materiais do piso e paredes para poder vincular as texturas das pastas do SketchUp
+        ExtractMaterialsToFolder($"{baseFolder}/cozinha - piso.fbx", "Assets/Materials/Cozinha");
+        ExtractMaterialsToFolder($"{baseFolder}/cozinha - paredes.fbx", "Assets/Materials/Cozinha");
+
+        GameObject oldRoom = GameObject.Find("Ambiente_Paredes");
+        if (oldRoom != null) oldRoom.SetActive(false);
+
+        GameObject existing = GameObject.Find("Cozinha_Ambiente");
+        if (existing != null) Undo.DestroyObjectImmediate(existing);
+
+        GameObject kitchenRoot = new GameObject("Cozinha_Ambiente");
+        Undo.RegisterCreatedObjectUndo(kitchenRoot, "Montar Cozinha");
+
+        // 1. Piso da Cozinha (MeshCollider + Teletransporte + Superfície para catálogo)
+        GameObject floorGo = (GameObject)PrefabUtility.InstantiatePrefab(floorPrefab);
+        floorGo.name = "Cozinha_Piso";
+        floorGo.transform.SetParent(kitchenRoot.transform, false);
+        AddMeshColliders(floorGo, true);
+        BindTexturesFromFolder(floorGo, $"{baseFolder}/cozinha - piso");
+
+        Type teleportAreaType = FindType("UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationArea");
+        if (teleportAreaType != null) floorGo.AddComponent(teleportAreaType);
+        floorGo.AddComponent<PlantaPlacementSurface>();
+
+        // 2. Paredes da Cozinha (MeshCollider sólido, estático)
+        GameObject wallsGo = (GameObject)PrefabUtility.InstantiatePrefab(wallsPrefab);
+        wallsGo.name = "Cozinha_Paredes";
+        wallsGo.transform.SetParent(kitchenRoot.transform, false);
+        AddMeshColliders(wallsGo, true);
+        BindTexturesFromFolder(wallsGo, $"{baseFolder}/cozinha - paredes");
+
+        // 3. Porta Interativa (começa fechada; clicar alterna entre fechada e aberta)
+        if (closedDoorPrefab != null && openDoorPrefab != null)
+        {
+            GameObject doorRoot = new GameObject("Cozinha_Porta_Interativa");
+            doorRoot.transform.SetParent(kitchenRoot.transform, false);
+
+            GameObject closedGo = (GameObject)PrefabUtility.InstantiatePrefab(closedDoorPrefab);
+            closedGo.name = "Porta_Fechada";
+            closedGo.transform.SetParent(doorRoot.transform, false);
+            AddMeshColliders(closedGo, false);
+
+            GameObject openGo = (GameObject)PrefabUtility.InstantiatePrefab(openDoorPrefab);
+            openGo.name = "Porta_Aberta";
+            openGo.transform.SetParent(doorRoot.transform, false);
+            AddMeshColliders(openGo, false);
+            openGo.SetActive(false);
+
+            DoorToggle toggle = doorRoot.AddComponent<DoorToggle>();
+            toggle.closedDoor = closedGo;
+            toggle.openDoor = openGo;
+            toggle.isOpen = false;
+
+            Type simpleInteractableType = FindType("UnityEngine.XR.Interaction.Toolkit.Interactables.XRSimpleInteractable");
+            if (simpleInteractableType != null)
+            {
+                // Cada estado da porta precisa do seu próprio XRSimpleInteractable para o XRI registrar os colisores corretamente
+                foreach (GameObject doorState in new[] { closedGo, openGo })
+                {
+                    Component interactable = doorState.AddComponent(simpleInteractableType);
+                    var selectEnteredProp = simpleInteractableType.GetProperty("selectEntered");
+                    if (selectEnteredProp?.GetValue(interactable) is UnityEngine.Events.UnityEventBase enterEvent)
+                    {
+                        UnityEventTools.AddVoidPersistentListener(enterEvent, toggle.ToggleDoor);
+                    }
+                }
+            }
+        }
+
+        // Centraliza a cozinha em (0, 0, 0) e alinha o piso com Y = 0
+        Bounds floorBounds = CalculateHierarchyBounds(floorGo);
+        kitchenRoot.transform.position = new Vector3(-floorBounds.center.x, -floorBounds.min.y, -floorBounds.center.z);
+
+        EditorSceneManager.MarkSceneDirty(kitchenRoot.scene);
+        Selection.activeGameObject = kitchenRoot;
+
+        EditorUtility.DisplayDialog(
+            "Cozinha Montada!",
+            "Piso (com teletransporte), Paredes (com colisão e texturas otimizadas para Quest) e Porta Interativa foram adicionados!\n\n" +
+            "• A porta começa fechada.\n" +
+            "• No Play Mode, aponte para a porta e clique (G ou Trigger) para abrir/fechar!",
+            "Testar!"
+        );
+    }
+
+    private static void AddMeshColliders(GameObject root, bool markStatic)
+    {
+        foreach (MeshFilter mf in root.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (mf.gameObject.GetComponent<Collider>() == null)
+            {
+                mf.gameObject.AddComponent<MeshCollider>();
+            }
+            if (markStatic) mf.gameObject.isStatic = true;
+        }
+    }
+
+    private static void OptimizeFolderTextures(string folderPath, int maxSize)
+    {
+        if (!AssetDatabase.IsValidFolder(folderPath)) return;
+        foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { folderPath }))
+        {
+            string texPath = AssetDatabase.GUIDToAssetPath(guid);
+            TextureImporter imp = AssetImporter.GetAtPath(texPath) as TextureImporter;
+            if (imp != null && imp.maxTextureSize > maxSize)
+            {
+                imp.maxTextureSize = maxSize;
+                imp.SaveAndReimport();
+            }
+        }
+    }
+
+    private static void ExtractMaterialsToFolder(string fbxAssetPath, string matFolder)
+    {
+        EnsureFolder(matFolder);
+        int extracted = 0;
+        foreach (UnityEngine.Object sub in AssetDatabase.LoadAllAssetsAtPath(fbxAssetPath))
+        {
+            if (sub is Material subMat)
+            {
+                string destPath = $"{matFolder}/{SanitizeFileName(subMat.name)}.mat";
+                if (!File.Exists(destPath))
+                {
+                    if (string.IsNullOrEmpty(AssetDatabase.ExtractAsset(subMat, destPath)))
+                    {
+                        extracted++;
+                    }
+                }
+            }
+        }
+
+        if (extracted > 0)
+        {
+            AssetDatabase.WriteImportSettingsIfDirty(fbxAssetPath);
+            AssetDatabase.ImportAsset(fbxAssetPath, ImportAssetOptions.ForceUpdate);
+            AssetDatabase.Refresh();
+        }
+    }
+
+    private static void BindTexturesFromFolder(GameObject target, string texFolder)
+    {
+        if (!AssetDatabase.IsValidFolder(texFolder)) return;
+
+        Dictionary<string, Texture2D> texturesByName = new Dictionary<string, Texture2D>(StringComparer.OrdinalIgnoreCase);
+        foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { texFolder }))
+        {
+            string texPath = AssetDatabase.GUIDToAssetPath(guid);
+            Texture2D tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+            if (tex != null)
+            {
+                texturesByName[Path.GetFileNameWithoutExtension(texPath)] = tex;
+            }
+        }
+
+        if (texturesByName.Count == 0) return;
+
+        foreach (Renderer rend in target.GetComponentsInChildren<Renderer>(true))
+        {
+            foreach (Material mat in rend.sharedMaterials)
+            {
+                if (mat == null) continue;
+                string key = SanitizeFileName(mat.name);
+                if (texturesByName.TryGetValue(key, out Texture2D tex) ||
+                    texturesByName.TryGetValue(key.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9'), out tex))
+                {
+                    mat.SetTexture("_MainTex", tex);
+                    mat.SetColor("_Color", Color.white);
+                    EditorUtility.SetDirty(mat);
+                }
+            }
+        }
+
+        AssetDatabase.SaveAssets();
+    }
+
     private static Bounds CalculateHierarchyBounds(GameObject go)
     {
         Renderer[] renderers = go.GetComponentsInChildren<Renderer>();
@@ -825,6 +1109,170 @@ public static class VRAutoSetup
         tmp.alignment = TextAlignmentOptions.Center;
 
         return btn;
+    }
+
+    [MenuItem("Trabalho RV/6. Importar Todos os Móveis e Objetos da Cozinha")]
+    public static void ImportAllKitchenItems()
+    {
+        const string itemsFolder = "Assets/Models/Cozinha/Itens";
+        if (!AssetDatabase.IsValidFolder(itemsFolder))
+        {
+            EditorUtility.DisplayDialog("Pasta não encontrada", "Não encontrei Assets/Models/Cozinha/Itens.", "OK");
+            return;
+        }
+
+        GameObject kitchenRoot = GameObject.Find("Cozinha_Ambiente");
+        if (kitchenRoot == null)
+        {
+            EditorUtility.DisplayDialog("Cozinha não montada", "Execute primeiro 'Trabalho RV > 5. Montar Cozinha (Piso, Paredes e Porta)'.", "OK");
+            return;
+        }
+
+        Transform oldItems = kitchenRoot.transform.Find("Cozinha_Itens");
+        if (oldItems != null) Undo.DestroyObjectImmediate(oldItems.gameObject);
+
+        GameObject itemsRoot = new GameObject("Cozinha_Itens");
+        itemsRoot.transform.SetParent(kitchenRoot.transform, false);
+        Undo.RegisterCreatedObjectUndo(itemsRoot, "Importar Itens da Cozinha");
+
+        string[] fbxGuids = AssetDatabase.FindAssets("t:Model", new[] { itemsFolder });
+        Type grabType = FindType("UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable");
+        int importedCount = 0;
+
+        try
+        {
+            for (int i = 0; i < fbxGuids.Length; i++)
+            {
+                string fbxPath = AssetDatabase.GUIDToAssetPath(fbxGuids[i]);
+                if (!fbxPath.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase)) continue;
+
+                string rawName = Path.GetFileNameWithoutExtension(fbxPath);
+                EditorUtility.DisplayProgressBar("Importando Cozinha", $"Configurando {rawName} ({i + 1}/{fbxGuids.Length})...", (float)i / fbxGuids.Length);
+
+                // Corrige escala (1:1 em metros)
+                ModelImporter imp = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
+                if (imp != null && (imp.useFileScale || Math.Abs(imp.globalScale - 1f) > 0.001f))
+                {
+                    imp.useFileScale = false;
+                    imp.globalScale = 1f;
+                    imp.SaveAndReimport();
+                }
+
+                // Otimiza e extrai materiais/texturas da pasta correspondente (se existir)
+                string texSubFolder = $"{itemsFolder}/{rawName}";
+                OptimizeFolderTextures(texSubFolder, 1024);
+                ExtractMaterialsToFolder(fbxPath, $"Assets/Materials/Cozinha/{SanitizeFileName(rawName)}");
+
+                GameObject fbxPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
+                if (fbxPrefab == null) continue;
+
+                // Instancia na posição exata da cozinha para ler o Bounds montado no ambiente
+                GameObject visual = (GameObject)PrefabUtility.InstantiatePrefab(fbxPrefab);
+                visual.transform.position = kitchenRoot.transform.position;
+                visual.transform.rotation = kitchenRoot.transform.rotation;
+                Physics.SyncTransforms();
+
+                Bounds b = CalculateHierarchyBounds(visual);
+                string cleanName = FormatKitchenDisplayName(rawName);
+
+                // Cria o pai centralizado na base do objeto (assim o Prefab funciona bem no Catálogo e na cena!)
+                GameObject itemRoot = new GameObject(cleanName);
+                itemRoot.transform.position = new Vector3(b.center.x, b.min.y, b.center.z);
+                itemRoot.transform.rotation = Quaternion.identity;
+                visual.transform.SetParent(itemRoot.transform, true);
+
+                BindTexturesFromFolder(itemRoot, texSubFolder);
+
+                BoxCollider box = itemRoot.AddComponent<BoxCollider>();
+                box.center = new Vector3(0f, b.size.y * 0.5f, 0f);
+                box.size = new Vector3(Mathf.Max(0.05f, b.size.x), Mathf.Max(0.05f, b.size.y), Mathf.Max(0.05f, b.size.z));
+
+                Rigidbody rb = itemRoot.AddComponent<Rigidbody>();
+                rb.useGravity = true;
+                rb.isKinematic = false;
+                rb.linearDamping = 4f;
+                rb.angularDamping = 4f;
+                rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+
+                FurnitureData data = itemRoot.AddComponent<FurnitureData>();
+                data.furnitureName = cleanName;
+                data.brand = "Projeto Cozinha";
+                data.dimensions = $"{b.size.x * 100f:F0} x {b.size.y * 100f:F0} x {b.size.z * 100f:F0} cm";
+                data.price = "A definir";
+                data.description = $"Item importado do SketchUp ({rawName}).";
+
+                FloorSnapConstraint snap = itemRoot.AddComponent<FloorSnapConstraint>();
+                snap.floorY = Mathf.Max(0f, b.min.y);
+
+                if (grabType != null)
+                {
+                    Component grab = itemRoot.AddComponent(grabType);
+                    var movementProp = grabType.GetProperty("movementType");
+                    if (movementProp != null && movementProp.PropertyType.IsEnum)
+                    {
+                        movementProp.SetValue(grab, Enum.Parse(movementProp.PropertyType, "VelocityTracking"));
+                    }
+                    var throwProp = grabType.GetProperty("throwOnDetach");
+                    if (throwProp != null && throwProp.PropertyType == typeof(bool))
+                    {
+                        throwProp.SetValue(grab, false);
+                    }
+
+                    var selectEnteredProp = grabType.GetProperty("selectEntered");
+                    var selectExitedProp = grabType.GetProperty("selectExited");
+                    if (selectEnteredProp?.GetValue(grab) is UnityEngine.Events.UnityEventBase enterEvent)
+                    {
+                        UnityEventTools.AddVoidPersistentListener(enterEvent, data.OpenInfoCard);
+                    }
+                    if (selectExitedProp?.GetValue(grab) is UnityEngine.Events.UnityEventBase exitEvent)
+                    {
+                        UnityEventTools.AddVoidPersistentListener(exitEvent, snap.SnapToFloor);
+                    }
+                }
+
+                // Salva Prefab em Assets/Prefabs/Furniture e cadastra no CatalogDefinition
+                SavePrefabAndRegisterInCatalog(itemRoot, data);
+
+                // Coloca dentro de Cozinha_Itens mantendo a posição exata na cozinha
+                itemRoot.transform.SetParent(itemsRoot.transform, true);
+                importedCount++;
+            }
+        }
+        finally
+        {
+            EditorUtility.ClearProgressBar();
+        }
+
+        EditorSceneManager.MarkSceneDirty(kitchenRoot.scene);
+        EditorUtility.DisplayDialog(
+            "Itens da Cozinha Importados!",
+            $"{importedCount} móveis e objetos foram configurados automaticamente:\n" +
+            "• Já posicionados nos lugares certos dentro da cozinha\n" +
+            "• Cada um virou um objeto interativo separado (pegar, ver info, apagar)\n" +
+            "• Todos foram cadastrados na aba FURNITURE do Catálogo VR!",
+            "Show!"
+        );
+    }
+
+    private static string FormatKitchenDisplayName(string rawName)
+    {
+        string result = rawName;
+        string[] prefixes = { "Cozinha - moveis - ", "Cozinha - movel - ", "Cozinha - obj - ", "cozinha - moveis - ", "cozinha - movel - ", "cozinha - obj - " };
+        foreach (string p in prefixes)
+        {
+            if (result.StartsWith(p, StringComparison.OrdinalIgnoreCase))
+            {
+                result = result.Substring(p.Length);
+                break;
+            }
+        }
+        result = result.Trim();
+        if (result.Length > 0)
+        {
+            result = char.ToUpper(result[0]) + result.Substring(1);
+        }
+        return result;
     }
 
     private static Type FindType(string fullName)
