@@ -120,6 +120,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FloorSnapConstraint
   floorY: 0.12642804
   keepUprightAlways: 1
+  kinematicWhenResting: 1
 --- !u!114 &5574442141780882194
 MonoBehaviour:
   m_ObjectHideFlags: 0

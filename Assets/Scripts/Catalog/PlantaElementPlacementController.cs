@@ -93,6 +93,12 @@ namespace Catalog
             EnablePreviewPhysics(_preview);
             ClearPreviewVisual(_preview);
             _preview.name = _entry.displayName;
+
+            // Marca a estrutura para que o modo Editar possa selecioná-la e trocar textura.
+            var placed = _preview.AddComponent<PlacedStructure>();
+            placed.elementType = _entry.elementType;
+            placed.materialName = _entry.material;
+
             menu?.ShowFeedback(_entry.displayName + " adicionada.");
             _preview = null;
             _entry = null;
@@ -120,6 +126,18 @@ namespace Catalog
             if (previewParent != null) go.transform.SetParent(previewParent, false);
 
             foreach (var collider in go.GetComponentsInChildren<Collider>()) collider.enabled = false;
+
+            // Já nasce com o tamanho e numa posição visível à frente, mesmo antes de
+            // o ray encontrar uma superfície (evita a prévia "sumir" no primeiro frame).
+            go.transform.localScale = GetSize();
+            Camera cam = placementRay != null && placementRay.fallbackCamera != null
+                ? placementRay.fallbackCamera
+                : Camera.main;
+            if (cam != null)
+            {
+                go.transform.position = cam.transform.position + cam.transform.forward * 2f;
+            }
+
             var visual = go.AddComponent<PlacementPreviewVisual>();
             visual.SetValid(false);
             return go;
@@ -136,14 +154,19 @@ namespace Catalog
             }
 
             _lastHit = hit;
-            _lastSurface = hit.collider.GetComponentInParent<PlantaPlacementSurface>();
+            _lastSurface = hit.collider != null ? hit.collider.GetComponentInParent<PlantaPlacementSurface>() : null;
             _preview.transform.rotation = Quaternion.Euler(0f, _rotationY, 0f);
             _preview.transform.localScale = GetSize();
             _preview.transform.position = hit.point + Vector3.up * surfaceOffset;
             AlignBase(hit.point.y);
 
-            _valid = _lastSurface != null &&
-                     _lastSurface.supportedOrientations.HasFlag(PlacementOrientationFlags.Horizontal);
+            // Pode colocar sobre: uma superfície da planta com orientação horizontal,
+            // OU qualquer chão plano (normal apontando para cima), incluindo o piso
+            // inicial da cena que não é uma PlantaPlacementSurface.
+            bool plantaFloor = _lastSurface != null &&
+                               _lastSurface.supportedOrientations.HasFlag(PlacementOrientationFlags.Horizontal);
+            bool flatGround = Vector3.Dot(hit.normal.normalized, Vector3.up) > 0.85f;
+            _valid = plantaFloor || flatGround;
             SetPreviewColor(_valid);
         }
 

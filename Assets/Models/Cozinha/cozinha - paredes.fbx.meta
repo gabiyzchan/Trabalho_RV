@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: FrontColor
+    second: {fileID: 2100000, guid: daf374a08aa52da498553f8997bbd9a0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Glass_Basic_01
     second: {fileID: 2100000, guid: 05d3070571e5f314a99cdd2b9054099c, type: 2}
   - first:

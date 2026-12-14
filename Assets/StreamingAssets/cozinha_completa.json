@@ -1,0 +1,91 @@
+{
+  "project_info": {
+    "name": "Cozinha_Completa_VR",
+    "unit": "meters",
+    "default_wall_height": 2.8,
+    "default_wall_thickness": 0.15,
+    "player_spawn": {
+      "position": [2.6, 1.6, 2.0],
+      "rotation_y": 180.0
+    }
+  },
+  "walls": [
+    {
+      "id": "cozinha_parede_frente",
+      "type": "window",
+      "start": [0.0, 0.0],
+      "end": [5.2, 0.0],
+      "height": 2.8,
+      "thickness": 0.15,
+      "opening_width": 2.4,
+      "opening_height": 1.1,
+      "sill_height": 1.1,
+      "offset": 1.4,
+      "material": "plaster_white",
+      "placement_surface": "vertical"
+    },
+    {
+      "id": "cozinha_parede_direita",
+      "type": "solid",
+      "start": [5.2, 0.0],
+      "end": [5.2, 4.0],
+      "height": 2.8,
+      "thickness": 0.15,
+      "material": "plaster_white",
+      "placement_surface": "vertical"
+    },
+    {
+      "id": "cozinha_parede_fundo",
+      "type": "door",
+      "start": [5.2, 4.0],
+      "end": [0.0, 4.0],
+      "height": 2.8,
+      "thickness": 0.15,
+      "opening_width": 0.9,
+      "opening_height": 2.1,
+      "offset": 3.9,
+      "material": "plaster_white",
+      "placement_surface": "vertical"
+    },
+    {
+      "id": "cozinha_parede_esquerda",
+      "type": "solid",
+      "start": [0.0, 4.0],
+      "end": [0.0, 0.0],
+      "height": 2.8,
+      "thickness": 0.15,
+      "material": "plaster_white",
+      "placement_surface": "vertical"
+    },
+    {
+      "id": "cozinha_ilha_central",
+      "type": "half_wall",
+      "start": [1.6, 2.2],
+      "end": [3.6, 2.2],
+      "height": 1.05,
+      "thickness": 0.65,
+      "material": "granite_black",
+      "placement_surface": "both"
+    }
+  ],
+  "floors": [
+    {
+      "id": "cozinha_piso",
+      "type": "floor",
+      "polygon": [[0.0, 0.0], [5.2, 0.0], [5.2, 4.0], [0.0, 4.0]],
+      "elevation": 0.0,
+      "thickness": 0.15,
+      "material": "stone_slate",
+      "placement_surface": "horizontal"
+    },
+    {
+      "id": "cozinha_teto",
+      "type": "ceiling",
+      "polygon": [[0.0, 0.0], [5.2, 0.0], [5.2, 4.0], [0.0, 4.0]],
+      "elevation": 2.8,
+      "thickness": 0.15,
+      "material": "plaster_white"
+    }
+  ],
+  "stairs": []
+}

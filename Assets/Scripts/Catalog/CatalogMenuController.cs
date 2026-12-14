@@ -18,6 +18,7 @@ namespace Catalog
 
         [Header("Catálogo")]
         public CatalogDefinition catalog;
+        public TextureCatalog textureCatalog;
         public bool autoCreateInterface = true;
 
         [Header("Âncora do Canvas automático")]
@@ -42,7 +43,12 @@ namespace Catalog
         public Transform furnitureContent;
         public Transform blueprintsContent;
         public Transform structuresContent;
+        public Transform texturesContent;
+        public GameObject texturesSection;
+        public TMP_Text texturesHintText;
         public Button closeButton;
+        public Button catalogModeButton;
+        public Button createModeButton;
         public Button furnitureTabButton;
         public Button blueprintsTabButton;
         public Button structuresTabButton;
@@ -74,6 +80,9 @@ namespace Catalog
         private float _feedbackVisibleUntil;
         private TMP_Text _feedbackText;
         private Sprite _roundedSprite;
+
+        private enum MenuMode { Catalog, Create }
+        private MenuMode _mode = MenuMode.Catalog;
 
         public bool IsOpen => _menuOpen;
 
@@ -143,8 +152,41 @@ namespace Catalog
             SetMenuVisible(false);
         }
 
+        /// <summary>
+        /// Modo Catálogo: contém as sub-abas Móveis e Plantas.
+        /// </summary>
+        public void EnterCatalogMode()
+        {
+            _mode = MenuMode.Catalog;
+            elementEditor?.ExitEditMode();
+            SelectFurnitureTab();
+        }
+
+        /// <summary>
+        /// Modo Criar: contém as sub-abas Construir e Editar.
+        /// </summary>
+        public void EnterCreateMode()
+        {
+            _mode = MenuMode.Create;
+            SelectStructuresTab();
+        }
+
+        private void UpdateModeAndSubtabs()
+        {
+            // Mostra apenas as sub-abas do modo atual.
+            bool catalog = _mode == MenuMode.Catalog;
+            if (furnitureTabButton != null) furnitureTabButton.gameObject.SetActive(catalog);
+            if (blueprintsTabButton != null) blueprintsTabButton.gameObject.SetActive(catalog);
+            if (structuresTabButton != null) structuresTabButton.gameObject.SetActive(!catalog);
+            if (editTabButton != null) editTabButton.gameObject.SetActive(!catalog);
+
+            SetTabColor(catalogModeButton, catalog);
+            SetTabColor(createModeButton, !catalog);
+        }
+
         public void SelectFurnitureTab()
         {
+            _mode = MenuMode.Catalog;
             if (furniturePanel != null) furniturePanel.SetActive(true);
             if (blueprintsPanel != null) blueprintsPanel.SetActive(false);
             if (structuresPanel != null) structuresPanel.SetActive(false);
@@ -155,6 +197,7 @@ namespace Catalog
 
         public void SelectBlueprintsTab()
         {
+            _mode = MenuMode.Catalog;
             if (furniturePanel != null) furniturePanel.SetActive(false);
             if (blueprintsPanel != null) blueprintsPanel.SetActive(true);
             if (structuresPanel != null) structuresPanel.SetActive(false);
@@ -165,6 +208,8 @@ namespace Catalog
 
         public void SelectStructuresTab()
         {
+            _mode = MenuMode.Create;
+            elementEditor?.ExitEditMode();
             if (furniturePanel != null) furniturePanel.SetActive(false);
             if (blueprintsPanel != null) blueprintsPanel.SetActive(false);
             if (structuresPanel != null) structuresPanel.SetActive(true);
@@ -175,12 +220,45 @@ namespace Catalog
 
         public void SelectEditTab()
         {
+            _mode = MenuMode.Create;
             if (furniturePanel != null) furniturePanel.SetActive(false);
             if (blueprintsPanel != null) blueprintsPanel.SetActive(false);
             if (structuresPanel != null) structuresPanel.SetActive(false);
             if (editPanel != null) editPanel.SetActive(true);
             if (detailsPanel != null) detailsPanel.SetActive(false);
+            UpdateTabVisuals();
+            UpdateTexturePalette(elementEditor != null && elementEditor.Selected != null);
             elementEditor?.EnterEditMode();
+        }
+
+        /// <summary>
+        /// Entra no modo Editar a partir do botão A do controle (fora da UI).
+        /// Abre o menu já na aba Editar.
+        /// </summary>
+        public void RequestEnterEditMode()
+        {
+            OpenMenu();
+            SelectEditTab();
+        }
+
+        /// <summary>
+        /// Mostra o painel de propriedades/texturas no lugar do catálogo quando uma
+        /// estrutura ou móvel é selecionado. Se o menu estiver fechado, abre-o nessa tela.
+        /// showDimensions = false esconde os campos de dimensão (caso de móveis, que
+        /// só permitem trocar textura).
+        /// </summary>
+        public void OpenEditInspectorPanel(bool showDimensions)
+        {
+            if (!_menuOpen) OpenMenu();
+            _mode = MenuMode.Create;
+            if (furniturePanel != null) furniturePanel.SetActive(false);
+            if (blueprintsPanel != null) blueprintsPanel.SetActive(false);
+            if (structuresPanel != null) structuresPanel.SetActive(false);
+            if (editPanel != null) editPanel.SetActive(true);
+            if (detailsPanel != null) detailsPanel.SetActive(false);
+            if (elementInspector != null) elementInspector.SetDimensionsVisible(showDimensions);
+            UpdateTabVisuals();
+            UpdateTexturePalette(true);
         }
 
         /// <summary>
@@ -207,6 +285,7 @@ namespace Catalog
 
         private void UpdateTabVisuals()
         {
+            UpdateModeAndSubtabs();
             SetTabColor(furnitureTabButton, furniturePanel != null && furniturePanel.activeSelf);
             SetTabColor(blueprintsTabButton, blueprintsPanel != null && blueprintsPanel.activeSelf);
             SetTabColor(structuresTabButton, structuresPanel != null && structuresPanel.activeSelf);
@@ -360,6 +439,8 @@ namespace Catalog
         private void WireUiEvents()
         {
             if (closeButton != null) closeButton.onClick.AddListener(CloseMenu);
+            if (catalogModeButton != null) catalogModeButton.onClick.AddListener(EnterCatalogMode);
+            if (createModeButton != null) createModeButton.onClick.AddListener(EnterCreateMode);
             if (furnitureTabButton != null) furnitureTabButton.onClick.AddListener(SelectFurnitureTab);
             if (blueprintsTabButton != null) blueprintsTabButton.onClick.AddListener(SelectBlueprintsTab);
             if (structuresTabButton != null) structuresTabButton.onClick.AddListener(SelectStructuresTab);
@@ -466,6 +547,56 @@ namespace Catalog
             item.Bind(entry, this);
         }
 
+        /// <summary>
+        /// Mostra a paleta de texturas quando há um elemento selecionado na aba Editar
+        /// e esconde quando não há. A lista é populada uma única vez.
+        /// </summary>
+        public void UpdateTexturePalette(bool hasSelection)
+        {
+            if (texturesSection == null) return;
+
+            if (hasSelection && texturesContent != null && texturesContent.childCount == 0)
+            {
+                PopulateTextures();
+            }
+
+            if (texturesHintText != null)
+            {
+                texturesHintText.gameObject.SetActive(!hasSelection);
+            }
+            if (texturesContent != null)
+            {
+                texturesContent.gameObject.SetActive(hasSelection);
+            }
+        }
+
+        private void PopulateTextures()
+        {
+            ClearContent(texturesContent);
+            if (textureCatalog == null || textureCatalog.textures == null) return;
+
+            foreach (var entry in textureCatalog.textures)
+            {
+                if (entry == null) continue;
+                CreateTextureCard(entry);
+            }
+        }
+
+        private void CreateTextureCard(TextureCatalogEntry entry)
+        {
+            if (texturesContent == null) return;
+            GameObject card = CreateCardRoot("Texture_" + SafeName(entry.displayName), texturesContent);
+            TextureCatalogItem item = card.AddComponent<TextureCatalogItem>();
+            item.previewImage = CreateCardImage(card.transform, entry.previewSprite);
+            item.titleText = CreateCardText(card.transform, entry.displayName);
+            item.Bind(entry, this);
+        }
+
+        public void ApplyTextureToSelection(TextureCatalogEntry entry)
+        {
+            elementEditor?.ApplySelectedTexture(entry);
+        }
+
         private void BuildRuntimeInterface()
         {
             Camera camera = cameraTransform != null ? cameraTransform.GetComponent<Camera>() : Camera.main;
@@ -509,27 +640,38 @@ namespace Catalog
             closeButton = CreateButton(header.transform, "Close", "X", new Vector2(60f, 60f)).GetComponent<Button>();
             SetAnchors(closeButton.GetComponent<RectTransform>(), new Vector2(0.88f, 0.15f), new Vector2(0.98f, 0.85f), Vector2.zero, Vector2.zero);
 
+            // Barra de modos: CATÁLOGO (Móveis/Plantas) e CRIAR (Construir/Editar).
+            GameObject modes = CreateUiObject("Modes", menuRoot.transform);
+            SetAnchors(modes.GetComponent<RectTransform>(), new Vector2(0f, 0.815f), new Vector2(1f, 0.885f), Vector2.zero, Vector2.zero);
+            catalogModeButton = CreateButton(modes.transform, "CatalogMode", "CATÁLOGO", new Vector2(220f, 52f)).GetComponent<Button>();
+            createModeButton = CreateButton(modes.transform, "CreateMode", "CRIAR", new Vector2(220f, 52f)).GetComponent<Button>();
+            SetAnchors(catalogModeButton.GetComponent<RectTransform>(), new Vector2(0.03f, 0.1f), new Vector2(0.49f, 0.9f), Vector2.zero, Vector2.zero);
+            SetAnchors(createModeButton.GetComponent<RectTransform>(), new Vector2(0.51f, 0.1f), new Vector2(0.97f, 0.9f), Vector2.zero, Vector2.zero);
+
+            // Sub-abas (mudam conforme o modo).
             GameObject tabs = CreateUiObject("Tabs", menuRoot.transform);
-            SetAnchors(tabs.GetComponent<RectTransform>(), new Vector2(0f, 0.79f), new Vector2(1f, 0.89f), Vector2.zero, Vector2.zero);
-            furnitureTabButton = CreateButton(tabs.transform, "FurnitureTab", "FURNITURE", new Vector2(130f, 55f)).GetComponent<Button>();
-            blueprintsTabButton = CreateButton(tabs.transform, "BlueprintsTab", "BLUEPRINTS", new Vector2(130f, 55f)).GetComponent<Button>();
-            structuresTabButton = CreateButton(tabs.transform, "StructuresTab", "CONSTRUIR", new Vector2(130f, 55f)).GetComponent<Button>();
-            editTabButton = CreateButton(tabs.transform, "EditTab", "EDITAR", new Vector2(130f, 55f)).GetComponent<Button>();
-            SetAnchors(furnitureTabButton.GetComponent<RectTransform>(), new Vector2(0.01f, 0.1f), new Vector2(0.24f, 0.9f), Vector2.zero, Vector2.zero);
-            SetAnchors(blueprintsTabButton.GetComponent<RectTransform>(), new Vector2(0.26f, 0.1f), new Vector2(0.49f, 0.9f), Vector2.zero, Vector2.zero);
-            SetAnchors(structuresTabButton.GetComponent<RectTransform>(), new Vector2(0.51f, 0.1f), new Vector2(0.74f, 0.9f), Vector2.zero, Vector2.zero);
-            SetAnchors(editTabButton.GetComponent<RectTransform>(), new Vector2(0.76f, 0.1f), new Vector2(0.99f, 0.9f), Vector2.zero, Vector2.zero);
+            SetAnchors(tabs.GetComponent<RectTransform>(), new Vector2(0f, 0.74f), new Vector2(1f, 0.805f), Vector2.zero, Vector2.zero);
+            furnitureTabButton = CreateButton(tabs.transform, "FurnitureTab", "MÓVEIS", new Vector2(130f, 50f)).GetComponent<Button>();
+            blueprintsTabButton = CreateButton(tabs.transform, "BlueprintsTab", "PLANTAS", new Vector2(130f, 50f)).GetComponent<Button>();
+            structuresTabButton = CreateButton(tabs.transform, "StructuresTab", "CONSTRUIR", new Vector2(130f, 50f)).GetComponent<Button>();
+            editTabButton = CreateButton(tabs.transform, "EditTab", "EDITAR", new Vector2(130f, 50f)).GetComponent<Button>();
+            // Móveis/Plantas e Construir/Editar ocupam o mesmo par de posições;
+            // apenas um par fica visível por vez conforme o modo.
+            SetAnchors(furnitureTabButton.GetComponent<RectTransform>(), new Vector2(0.03f, 0.1f), new Vector2(0.49f, 0.9f), Vector2.zero, Vector2.zero);
+            SetAnchors(blueprintsTabButton.GetComponent<RectTransform>(), new Vector2(0.51f, 0.1f), new Vector2(0.97f, 0.9f), Vector2.zero, Vector2.zero);
+            SetAnchors(structuresTabButton.GetComponent<RectTransform>(), new Vector2(0.03f, 0.1f), new Vector2(0.49f, 0.9f), Vector2.zero, Vector2.zero);
+            SetAnchors(editTabButton.GetComponent<RectTransform>(), new Vector2(0.51f, 0.1f), new Vector2(0.97f, 0.9f), Vector2.zero, Vector2.zero);
 
             furniturePanel = CreatePanel(menuRoot.transform, "FurniturePanel", new Color(0.08f, 0.1f, 0.14f, 0.8f));
             blueprintsPanel = CreatePanel(menuRoot.transform, "BlueprintsPanel", new Color(0.08f, 0.1f, 0.14f, 0.8f));
             structuresPanel = CreatePanel(menuRoot.transform, "StructuresPanel", new Color(0.08f, 0.1f, 0.14f, 0.8f));
             editPanel = CreatePanel(menuRoot.transform, "EditPanel", new Color(0.08f, 0.1f, 0.14f, 0.8f));
             detailsPanel = CreatePanel(menuRoot.transform, "DetailsPanel", new Color(0.08f, 0.1f, 0.14f, 0.9f));
-            SetAnchors(furniturePanel.GetComponent<RectTransform>(), new Vector2(0.03f, 0.18f), new Vector2(0.97f, 0.78f), Vector2.zero, Vector2.zero);
-            SetAnchors(blueprintsPanel.GetComponent<RectTransform>(), new Vector2(0.03f, 0.18f), new Vector2(0.97f, 0.78f), Vector2.zero, Vector2.zero);
-            SetAnchors(structuresPanel.GetComponent<RectTransform>(), new Vector2(0.03f, 0.18f), new Vector2(0.97f, 0.78f), Vector2.zero, Vector2.zero);
-            SetAnchors(editPanel.GetComponent<RectTransform>(), new Vector2(0.03f, 0.18f), new Vector2(0.97f, 0.78f), Vector2.zero, Vector2.zero);
-            SetAnchors(detailsPanel.GetComponent<RectTransform>(), new Vector2(0.03f, 0.18f), new Vector2(0.97f, 0.78f), Vector2.zero, Vector2.zero);
+            SetAnchors(furniturePanel.GetComponent<RectTransform>(), new Vector2(0.03f, 0.18f), new Vector2(0.97f, 0.73f), Vector2.zero, Vector2.zero);
+            SetAnchors(blueprintsPanel.GetComponent<RectTransform>(), new Vector2(0.03f, 0.18f), new Vector2(0.97f, 0.73f), Vector2.zero, Vector2.zero);
+            SetAnchors(structuresPanel.GetComponent<RectTransform>(), new Vector2(0.03f, 0.18f), new Vector2(0.97f, 0.73f), Vector2.zero, Vector2.zero);
+            SetAnchors(editPanel.GetComponent<RectTransform>(), new Vector2(0.03f, 0.18f), new Vector2(0.97f, 0.73f), Vector2.zero, Vector2.zero);
+            SetAnchors(detailsPanel.GetComponent<RectTransform>(), new Vector2(0.03f, 0.18f), new Vector2(0.97f, 0.73f), Vector2.zero, Vector2.zero);
 
             detailsTitleText = CreateText(detailsPanel.transform, "Nome do Móvel", 28, TextAlignmentOptions.Left, new Vector2(0.05f, 0.80f), new Vector2(0.95f, 0.95f));
             detailsBrandText = CreateText(detailsPanel.transform, "Marca: -", 22, TextAlignmentOptions.Left, new Vector2(0.05f, 0.66f), new Vector2(0.95f, 0.78f));
@@ -547,16 +689,26 @@ namespace Catalog
             structureLengthInput = CreateInputField(structuresPanel.transform, "Length", "Comprimento", new Vector2(0.04f, 0.84f), new Vector2(0.31f, 0.97f));
             structureWidthInput = CreateInputField(structuresPanel.transform, "Width", "Largura", new Vector2(0.35f, 0.84f), new Vector2(0.62f, 0.97f));
             structureHeightInput = CreateInputField(structuresPanel.transform, "Height", "Altura", new Vector2(0.66f, 0.84f), new Vector2(0.96f, 0.97f));
-            TMP_Text editTitle = CreateText(editPanel.transform, "Nenhum elemento selecionado", 24, TextAlignmentOptions.Center, new Vector2(0.08f, 0.68f), new Vector2(0.92f, 0.82f));
+            TMP_Text editTitle = CreateText(editPanel.transform, "Nenhum elemento selecionado", 22, TextAlignmentOptions.Center, new Vector2(0.06f, 0.92f), new Vector2(0.94f, 0.99f));
             var inspector = editPanel.AddComponent<PlantaElementInspectorUI>();
             inspector.titleText = editTitle;
-            inspector.heightInput = CreateInputField(editPanel.transform, "EditHeight", "Altura", new Vector2(0.08f, 0.5f), new Vector2(0.92f, 0.62f));
-            inspector.thicknessInput = CreateInputField(editPanel.transform, "EditThickness", "Espessura", new Vector2(0.08f, 0.34f), new Vector2(0.92f, 0.46f));
-            inspector.elevationInput = CreateInputField(editPanel.transform, "EditElevation", "Elevação", new Vector2(0.08f, 0.18f), new Vector2(0.92f, 0.30f));
-            inspector.applyButton = CreateButton(editPanel.transform, "ApplyElement", "APLICAR", new Vector2(180f, 55f)).GetComponent<Button>();
-            SetAnchors(inspector.applyButton.GetComponent<RectTransform>(), new Vector2(0.25f, 0.04f), new Vector2(0.75f, 0.14f), Vector2.zero, Vector2.zero);
+            inspector.heightInput = CreateInputField(editPanel.transform, "EditHeight", "Altura", new Vector2(0.06f, 0.80f), new Vector2(0.37f, 0.90f));
+            inspector.thicknessInput = CreateInputField(editPanel.transform, "EditThickness", "Espessura", new Vector2(0.39f, 0.80f), new Vector2(0.69f, 0.90f));
+            inspector.elevationInput = CreateInputField(editPanel.transform, "EditElevation", "Elevação", new Vector2(0.71f, 0.80f), new Vector2(0.94f, 0.90f));
+            inspector.applyButton = CreateButton(editPanel.transform, "ApplyElement", "APLICAR DIMENSÕES", new Vector2(220f, 44f)).GetComponent<Button>();
+            SetAnchors(inspector.applyButton.GetComponent<RectTransform>(), new Vector2(0.30f, 0.70f), new Vector2(0.70f, 0.785f), Vector2.zero, Vector2.zero);
             inspector.editor = elementEditor;
+            inspector.menu = this;
             elementInspector = inspector;
+
+            // Paleta de texturas: visível apenas com um elemento selecionado.
+            CreateText(editPanel.transform, "Texturas", 20, TextAlignmentOptions.Left, new Vector2(0.06f, 0.63f), new Vector2(0.94f, 0.69f));
+            texturesHintText = CreateText(editPanel.transform, "Selecione uma estrutura para ver as texturas.", 18, TextAlignmentOptions.Center, new Vector2(0.06f, 0.30f), new Vector2(0.94f, 0.62f));
+            texturesSection = CreateUiObject("TexturesSection", editPanel.transform);
+            SetAnchors(texturesSection.GetComponent<RectTransform>(), new Vector2(0.04f, 0.17f), new Vector2(0.96f, 0.62f), Vector2.zero, Vector2.zero);
+            texturesContent = CreateContent(texturesSection.transform, "TexturesContent");
+            texturesContent.gameObject.SetActive(false);
+
             undoButton = CreateButton(editPanel.transform, "UndoEdit", "DESFAZER", new Vector2(150f, 50f)).GetComponent<Button>();
             redoButton = CreateButton(editPanel.transform, "RedoEdit", "REFAZER", new Vector2(150f, 50f)).GetComponent<Button>();
             SetAnchors(undoButton.GetComponent<RectTransform>(), new Vector2(0.08f, 0.04f), new Vector2(0.45f, 0.14f), Vector2.zero, Vector2.zero);

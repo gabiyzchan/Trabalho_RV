@@ -16,12 +16,27 @@ namespace Catalog
         public TMP_InputField elevationInput;
         public Button applyButton;
         public PlantaElementEditorController editor;
+        public CatalogMenuController menu;
 
         private PlantaElementHandle _selected;
+
+        /// <summary>
+        /// Mostra ou esconde os campos de dimensão (altura/espessura/elevação) e o
+        /// botão aplicar. Móveis só trocam textura, então usam showDimensions = false.
+        /// </summary>
+        public void SetDimensionsVisible(bool visible)
+        {
+            if (heightInput != null) heightInput.gameObject.SetActive(visible);
+            if (thicknessInput != null) thicknessInput.gameObject.SetActive(visible);
+            if (elevationInput != null) elevationInput.gameObject.SetActive(visible);
+            if (applyButton != null) applyButton.gameObject.SetActive(visible);
+            if (!visible && titleText != null) titleText.text = "Móvel selecionado";
+        }
 
         public void Bind(PlantaElementHandle handle)
         {
             _selected = handle;
+            menu?.UpdateTexturePalette(handle != null);
             if (handle == null)
             {
                 if (titleText != null) titleText.text = "Nenhum elemento selecionado";

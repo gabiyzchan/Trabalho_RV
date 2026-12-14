@@ -83,6 +83,58 @@ namespace Planta
         }
 
         /// <summary>
+        /// Cria (ou reutiliza) um material a partir de uma textura, cor e repetição.
+        /// Usado pela aba Editar para aplicar texturas (ex: azulejos) às estruturas.
+        /// Quando 'texture' é nulo, resulta em um material de cor sólida.
+        /// </summary>
+        public Material ResolveTexture(string key, Texture2D texture, Color color, float tiling, bool transparent)
+        {
+            string cacheKey = "_tex_" + (string.IsNullOrEmpty(key) ? "x" : key) +
+                              "_" + tiling.ToString("0.###") + (transparent ? "_t" : "");
+            if (_runtimeCache.TryGetValue(cacheKey, out var cached) && cached != null)
+            {
+                return cached;
+            }
+
+            Shader shader = Shader.Find("Standard");
+            var mat = new Material(shader) { name = "PlantaMat_" + cacheKey };
+            mat.color = color;
+
+            if (texture != null)
+            {
+                mat.mainTexture = texture;
+                mat.mainTextureScale = new Vector2(Mathf.Max(0.01f, tiling), Mathf.Max(0.01f, tiling));
+            }
+
+            if (transparent)
+            {
+                mat.SetFloat("_Mode", 3f);
+                mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                mat.SetInt("_ZWrite", 0);
+                mat.DisableKeyword("_ALPHATEST_ON");
+                mat.EnableKeyword("_ALPHABLEND_ON");
+                mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+                mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            }
+
+            _runtimeCache[cacheKey] = mat;
+            return mat;
+        }
+
+        /// <summary>
+        /// Ajusta o tiling (mainTextureScale) de um material já texturizado para
+        /// manter a proporção real da peça conforme as dimensões da superfície.
+        /// </summary>
+        public static void ApplyTilingForSurface(Material material, float widthMeters, float heightMeters, float tilingPerMeter)
+        {
+            if (material == null || material.mainTexture == null) return;
+            float u = Mathf.Max(0.01f, widthMeters * tilingPerMeter);
+            float v = Mathf.Max(0.01f, heightMeters * tilingPerMeter);
+            material.mainTextureScale = new Vector2(u, v);
+        }
+
+        /// <summary>
         /// Material transparente para paredes de vidro, respeitando a opacidade do JSON.
         /// </summary>
         public Material ResolveGlass(float opacity)

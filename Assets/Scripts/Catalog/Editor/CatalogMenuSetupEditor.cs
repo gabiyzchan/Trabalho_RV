@@ -19,6 +19,7 @@ namespace Catalog.EditorTools
         private const string FurnitureFolder = "Assets/Prefabs/Furniture";
         private const string CatalogFolder = "Assets/Catalog";
         private const string CatalogAssetPath = CatalogFolder + "/CatalogDefinition.asset";
+        private const string TextureCatalogAssetPath = CatalogFolder + "/TextureCatalog.asset";
 
         [MenuItem("VR Catalog/Create Initial Catalog Setup")]
         public static void CreateInitialSetup()
@@ -158,6 +159,8 @@ namespace Catalog.EditorTools
                 }
             };
 
+            CreateTextureCatalog();
+
             EditorUtility.SetDirty(definition);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -191,6 +194,7 @@ namespace Catalog.EditorTools
             CatalogMenuController menu = menuObject.GetComponent<CatalogMenuController>();
             if (menu == null) menu = Undo.AddComponent<CatalogMenuController>(menuObject);
             menu.catalog = definition;
+            menu.textureCatalog = AssetDatabase.LoadAssetAtPath<TextureCatalog>(TextureCatalogAssetPath);
             menu.autoCreateInterface = true;
 
             BlueprintRuntimeController runtime = menuObject.GetComponent<BlueprintRuntimeController>();
@@ -211,6 +215,270 @@ namespace Catalog.EditorTools
                 "O menu VR será criado automaticamente ao entrar em Play.\n\n" +
                 "Verifique se o Ray Origin foi encontrado e se o XR Origin possui o controller esquerdo configurado.",
                 "OK");
+        }
+
+        /// <summary>
+        /// Varre uma pasta escolhida em busca de modelos (FBX/OBJ), gera um prefab de
+        /// catálogo para cada um em Assets/Prefabs/Furniture e adiciona as novas
+        /// entradas ao CatalogDefinition sem apagar as existentes.
+        /// </summary>
+        [MenuItem("VR Catalog/Import Furniture Models From Folder")]
+        public static void ImportFurnitureFromFolder()
+        {
+            string absoluteFolder = EditorUtility.OpenFolderPanel(
+                "Escolha a pasta com os modelos (FBX/OBJ)", Application.dataPath + "/Models", "");
+            if (string.IsNullOrEmpty(absoluteFolder)) return;
+
+            string projectRoot = Directory.GetParent(Application.dataPath).FullName.Replace('\\', '/');
+            string normalized = absoluteFolder.Replace('\\', '/');
+            if (!normalized.StartsWith(projectRoot + "/Assets"))
+            {
+                EditorUtility.DisplayDialog(
+                    "Pasta inválida",
+                    "Escolha uma pasta dentro de Assets/ do projeto atual.",
+                    "OK");
+                return;
+            }
+
+            string relativeFolder = "Assets" + normalized.Substring((projectRoot + "/Assets").Length);
+
+            EnsureFolder("Assets", "Prefabs");
+            EnsureFolder("Assets/Prefabs", "Furniture");
+            EnsureFolder("Assets", "Catalog");
+
+            CatalogDefinition definition = AssetDatabase.LoadAssetAtPath<CatalogDefinition>(CatalogAssetPath);
+            if (definition == null)
+            {
+                definition = ScriptableObject.CreateInstance<CatalogDefinition>();
+                AssetDatabase.CreateAsset(definition, CatalogAssetPath);
+            }
+
+            string[] modelGuids = AssetDatabase.FindAssets("t:Model", new[] { relativeFolder });
+            var newEntries = new List<FurnitureCatalogEntry>();
+            int created = 0;
+            int skipped = 0;
+
+            foreach (string guid in modelGuids)
+            {
+                string modelPath = AssetDatabase.GUIDToAssetPath(guid);
+                string extension = Path.GetExtension(modelPath).ToLowerInvariant();
+                if (extension != ".fbx" && extension != ".obj" && extension != ".blend") continue;
+
+                string stem = Path.GetFileNameWithoutExtension(modelPath);
+                string displayName = PrettifyName(stem);
+                string id = MakeId(stem);
+                string prefabPath = FurnitureFolder + "/" + stem + ".prefab";
+
+                bool prefabExisted = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null;
+
+                GameObject prefab = CreateFurniturePrefab(
+                    modelPath,
+                    prefabPath,
+                    displayName,
+                    "Projeto Importado",
+                    "",
+                    "",
+                    "Modelo importado de " + stem + ".");
+
+                if (prefab == null)
+                {
+                    skipped++;
+                    continue;
+                }
+
+                if (prefabExisted) skipped++; else created++;
+
+                newEntries.Add(new FurnitureCatalogEntry
+                {
+                    id = id,
+                    displayName = displayName,
+                    furniturePrefab = prefab,
+                    previewSprite = FindSprite("Assets/UI/Previews/Furniture", stem)
+                });
+            }
+
+            int added = MergeFurnitureEntries(definition, newEntries);
+
+            EditorUtility.SetDirty(definition);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            EditorUtility.DisplayDialog(
+                "Importação concluída",
+                $"Pasta: {relativeFolder}\n\n" +
+                $"Modelos encontrados: {modelGuids.Length}\n" +
+                $"Prefabs novos: {created}\n" +
+                $"Prefabs já existentes (reaproveitados): {skipped}\n" +
+                $"Novas entradas no catálogo: {added}",
+                "OK");
+        }
+
+        /// <summary>
+        /// Adiciona as entradas novas ao array de móveis do catálogo, ignorando
+        /// as que já existem (mesmo id). Retorna quantas foram adicionadas.
+        /// </summary>
+        private static int MergeFurnitureEntries(CatalogDefinition definition, List<FurnitureCatalogEntry> newEntries)
+        {
+            var existing = new List<FurnitureCatalogEntry>();
+            if (definition.furniture != null) existing.AddRange(definition.furniture);
+
+            var ids = new HashSet<string>();
+            foreach (var entry in existing)
+            {
+                if (entry != null && !string.IsNullOrEmpty(entry.id)) ids.Add(entry.id);
+            }
+
+            int added = 0;
+            foreach (var entry in newEntries)
+            {
+                if (entry == null || string.IsNullOrEmpty(entry.id)) continue;
+                if (ids.Contains(entry.id)) continue;
+                existing.Add(entry);
+                ids.Add(entry.id);
+                added++;
+            }
+
+            definition.furniture = existing.ToArray();
+            return added;
+        }
+
+        private static string MakeId(string stem)
+        {
+            string lower = stem.ToLowerInvariant().Trim();
+            var builder = new System.Text.StringBuilder(lower.Length);
+            foreach (char c in lower)
+            {
+                if (char.IsLetterOrDigit(c)) builder.Append(c);
+                else if (c == ' ' || c == '-' || c == '_') builder.Append('_');
+            }
+            string id = builder.ToString().Trim('_');
+            while (id.Contains("__")) id = id.Replace("__", "_");
+            return string.IsNullOrEmpty(id) ? "item" : id;
+        }
+
+        private static string PrettifyName(string stem)
+        {
+            string clean = stem.Replace('_', ' ').Trim();
+            while (clean.Contains("  ")) clean = clean.Replace("  ", " ");
+            if (clean.Length == 0) return "Móvel";
+            return char.ToUpperInvariant(clean[0]) + clean.Substring(1);
+        }
+
+        private static void CreateTextureCatalog()
+        {
+            TextureCatalog catalog = AssetDatabase.LoadAssetAtPath<TextureCatalog>(TextureCatalogAssetPath);
+            if (catalog == null)
+            {
+                catalog = ScriptableObject.CreateInstance<TextureCatalog>();
+                AssetDatabase.CreateAsset(catalog, TextureCatalogAssetPath);
+            }
+
+            var entries = new List<TextureCatalogEntry>();
+
+            // Azulejos e revestimentos da cozinha (imagens que já existem no projeto).
+            entries.Add(MakeTextureEntry(
+                "Azulejo Azul Royal", "azulejo_azul_royal",
+                "Assets/Models/Cozinha/cozinha - paredes/Magreb_Royal_Blue_Kit_Ceramic_Tiles_1_SKO_32K1.jpg",
+                3f));
+            entries.Add(MakeTextureEntry(
+                "Azulejo Branco Liverpool", "azulejo_branco_liverpool",
+                "Assets/Models/Cozinha/cozinha - paredes/PORTOBELLO___LIVERPOOL_WHITE_7X24_4___COMP_02.png",
+                4f));
+            entries.Add(MakeTextureEntry(
+                "Porcelanato Calacatta", "porcelanato_calacata",
+                "Assets/Models/Cozinha/cozinha - piso/porcelanato_calacata.jpg",
+                1f));
+            entries.Add(MakeTextureEntry(
+                "Granito Branco Niágara", "granito_branco_niagara",
+                "Assets/Models/Cozinha/Itens/Cozinha - moveis - bancada alta e cuba/granito_branco_niagara.jpg",
+                1.2f));
+
+            // Texturas adicionais (madeira, tecidos) importadas para Assets/Textures.
+            entries.Add(MakeTextureEntry(
+                "Madeira Fina", "madeira_fina",
+                "Assets/Textures/CURA_WoodFine24_COL_3K.jpg",
+                1.5f));
+            entries.Add(MakeTextureEntry(
+                "Tecido Tweed", "tecido_tweed",
+                "Assets/Textures/CURA_Tweed_001_COLOR.jpg",
+                2f));
+            entries.Add(MakeTextureEntry(
+                "Tecido Carpete", "tecido_carpete",
+                "Assets/Textures/CURA_FabricCarpet001_COL_VAR2_3K.jpg",
+                1.5f));
+
+            // Presets de cor sólida que já existem na PlantaMaterialLibrary.
+            entries.Add(MakeColorEntry("Gesso Branco", "plaster_white", new Color(0.92f, 0.92f, 0.90f)));
+            entries.Add(MakeColorEntry("Tijolo Aparente", "brick_exposed", new Color(0.60f, 0.30f, 0.22f)));
+            entries.Add(MakeColorEntry("Madeira Parquet", "wood_parquet", new Color(0.55f, 0.37f, 0.20f)));
+            entries.Add(MakeColorEntry("Concreto", "concrete", new Color(0.60f, 0.60f, 0.62f)));
+            entries.Add(MakeColorEntry("Concreto Aparente", "concrete_exposed", new Color(0.48f, 0.48f, 0.46f)));
+            entries.Add(MakeColorEntry("Granito Preto", "granite_black", new Color(0.08f, 0.09f, 0.10f)));
+            entries.Add(MakeColorEntry("Mármore Preto", "marble_black", new Color(0.06f, 0.06f, 0.07f)));
+            entries.Add(MakeColorEntry("Porcelanato Concreto", "porcelain_concrete", new Color(0.72f, 0.74f, 0.73f)));
+            entries.Add(MakeColorEntry("Pedra Travertino", "stone_travertine", new Color(0.70f, 0.59f, 0.43f)));
+            entries.Add(MakeColorEntry("Carvalho", "wood_oak", new Color(0.62f, 0.42f, 0.22f)));
+
+            catalog.textures = entries.ToArray();
+            EditorUtility.SetDirty(catalog);
+        }
+
+        private static TextureCatalogEntry MakeTextureEntry(string displayName, string materialName, string texturePath, float tilingPerMeter)
+        {
+            Texture2D texture = ConfigureRepeatableTexture(texturePath);
+            if (texture == null)
+            {
+                Debug.LogWarning("[CatalogMenuSetup] Textura não encontrada: " + texturePath);
+            }
+            return new TextureCatalogEntry
+            {
+                displayName = displayName,
+                materialName = materialName,
+                texture = texture,
+                baseColor = Color.white,
+                tilingPerMeter = tilingPerMeter,
+                previewSprite = null
+            };
+        }
+
+        private static TextureCatalogEntry MakeColorEntry(string displayName, string materialName, Color color)
+        {
+            return new TextureCatalogEntry
+            {
+                displayName = displayName,
+                materialName = materialName,
+                texture = null,
+                baseColor = color,
+                tilingPerMeter = 1f
+            };
+        }
+
+        /// <summary>
+        /// Garante que a imagem seja importada como Texture (não Sprite) e com
+        /// wrapMode Repeat, para que os azulejos possam repetir corretamente.
+        /// </summary>
+        private static Texture2D ConfigureRepeatableTexture(string path)
+        {
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer != null)
+            {
+                bool changed = false;
+                if (importer.textureType != TextureImporterType.Default)
+                {
+                    importer.textureType = TextureImporterType.Default;
+                    changed = true;
+                }
+                if (importer.wrapMode != TextureWrapMode.Repeat)
+                {
+                    importer.wrapMode = TextureWrapMode.Repeat;
+                    changed = true;
+                }
+                if (changed)
+                {
+                    importer.SaveAndReimport();
+                }
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         private static GameObject CreateFurniturePrefab(string modelPath, string prefabPath, string name, string brand, string dimensions, string price, string description)

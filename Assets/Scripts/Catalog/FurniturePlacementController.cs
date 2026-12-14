@@ -149,7 +149,7 @@ namespace Catalog
             }
 
             _lastHit = hit;
-            _lastSurface = hit.collider.GetComponentInParent<PlantaPlacementSurface>();
+            _lastSurface = hit.collider != null ? hit.collider.GetComponentInParent<PlantaPlacementSurface>() : null;
             FurnitureData furniture = _entry != null && _entry.furniturePrefab != null
                 ? _entry.furniturePrefab.GetComponentInChildren<FurnitureData>()
                 : null;
@@ -201,17 +201,14 @@ namespace Catalog
             instance.name = _entry.displayName;
 
             FloorSnapConstraint snap = instance.GetComponentInChildren<FloorSnapConstraint>();
-            Rigidbody body = instance.GetComponentInChildren<Rigidbody>();
-
-            if (body != null) body.isKinematic = true;
 
             if (snap != null)
             {
+                // SnapToFloor já assenta o móvel e o deixa em repouso cinemático,
+                // evitando que ele saia voando ao ser instanciado.
                 snap.floorY = _lastHit.point.y;
                 snap.SnapToFloor();
             }
-
-            if (body != null) body.isKinematic = false;
 
             PlantaElementHandle host = _lastSurface != null
                 ? (_lastSurface.elementHandle != null

@@ -191,14 +191,27 @@ namespace Catalog
                 return;
             }
 
-            _lastSurface = hit.collider.GetComponentInParent<PlantaPlacementSurface>();
+            _lastSurface = hit.collider != null ? hit.collider.GetComponentInParent<PlantaPlacementSurface>() : null;
             _preview.transform.position = hit.point + Vector3.up * surfaceOffset;
             _preview.transform.rotation = Quaternion.Euler(0f, _rotationY, 0f);
 
-            bool validSurface = _lastSurface != null && _lastSurface.acceptsBlueprints;
-            bool insideSurface = validSurface && IsFootprintInsideSurface(hit.collider.bounds);
-            bool blocked = validSurface && insideSurface && HasBlockingOverlap();
-            _validPosition = validSurface && insideSurface && !blocked;
+            // Superfície da planta: valida que o footprint cabe dentro dela.
+            // Chão plano (sem superfície da planta, inclusive o piso inicial da cena):
+            // aceita desde que a normal aponte para cima.
+            bool plantaSurface = _lastSurface != null && _lastSurface.acceptsBlueprints && hit.collider != null;
+            bool flatGround = Vector3.Dot(hit.normal.normalized, Vector3.up) > 0.85f;
+
+            if (plantaSurface)
+            {
+                bool insideSurface = IsFootprintInsideSurface(hit.collider.bounds);
+                bool blocked = insideSurface && HasBlockingOverlap();
+                _validPosition = insideSurface && !blocked;
+            }
+            else
+            {
+                _validPosition = flatGround && !HasBlockingOverlap();
+            }
+
             SetOutlineColor(_validPosition);
         }
 
